@@ -4,13 +4,20 @@ import { useEffect, useState, type FormEvent } from "react";
 import { CheckCircle2, CircleAlert, CircleHelp, Download, ListPlus, LoaderCircle, Pencil, Play, Plus, ScanSearch, Save, Settings2, Trash2 } from "lucide-react";
 
 import { AudioUploadButton } from "@/components/audio-upload-button";
+import { PlaybackRateControl } from "@/components/playback-rate-control";
+import { PlaylistInputModeToggle } from "@/components/playlist-input-mode-toggle";
+import type { PlaylistInputMode } from "@/components/playlists/types";
 import { canPlaySrc } from "@/components/react-player-client";
+import { SegmentedControl } from "@/components/segmented-control";
 import { type PlaylistDraft, type SavedPlaylist, parseSingleReplay } from "@/lib/replay-playlist";
 import { uploadDisplayNameFromUrl } from "@/lib/upload-display";
 import { type PlaylistVerificationItem } from "@/lib/playlist-verification";
+import { pluralize } from "@/lib/pluralize";
+import { IconButton } from "@/components/icon-button";
 
 type ReplayMode = "single" | "playlist";
-type PlaylistInputMode = "simple" | "advanced";
+const REPETITION_PRESETS = [1, 3, 5, 10];
+
 type PlaylistSetupView = "videos" | "settings";
 
 type ReplayComposerProps = {
@@ -150,9 +157,7 @@ export function ReplayComposer({
       {canSubmitSingle && <span className="source-validity" role="status"><CheckCircle2 aria-hidden="true" size={14} />Fonte suportada</span>}
       <label htmlFor="repetitions">Repetições</label>
       <input id="repetitions" type="number" min="1" step="1" value={repetitions} onChange={(event) => onRepetitionsChange(event.target.value)} />
-      <div className="repetition-presets" role="group" aria-label="Atalhos de repetições">
-        {[1, 3, 5, 10].map((count) => <button aria-pressed={repetitions === String(count)} className={repetitions === String(count) ? "mode-button is-selected" : "mode-button"} key={count} onClick={() => onRepetitionsChange(String(count))} type="button">{count}×</button>)}
-      </div>
+      <SegmentedControl className="repetition-presets" label="Atalhos de repetições" onChange={(count) => onRepetitionsChange(String(count))} options={REPETITION_PRESETS.map((count) => ({ label: `${count}×`, value: count }))} value={Number(repetitions)} />
       <p className="field-help repetition-help">Ex.: 3 reproduz o mesmo vídeo três vezes completas.</p>
     </> : isEditingQueue ? <div className="playlist-running-note">
       <div className="form-heading"><ListPlus aria-hidden="true" size={20} /><h2>Playlist em andamento</h2></div>
@@ -161,12 +166,11 @@ export function ReplayComposer({
     </div> : <>
       <div className="playlist-heading">
         <div className="form-heading"><ListPlus aria-hidden="true" size={20} /><h2>Monte sua playlist</h2></div>
-        <p>Escolha a forma que for mais confortável. A playlist só começa quando tudo estiver válido.</p>
       </div>
-      <div className="playlist-setup-tabs" role="tablist" aria-label="Etapa da playlist">
-        <button className={playlistSetupView === "videos" ? "mode-button is-selected" : "mode-button"} type="button" role="tab" aria-selected={playlistSetupView === "videos"} onClick={() => setPlaylistSetupView("videos")}><ListPlus aria-hidden="true" size={16} />Vídeos</button>
-        <button className={playlistSetupView === "settings" ? "mode-button is-selected" : "mode-button"} type="button" role="tab" aria-selected={playlistSetupView === "settings"} onClick={() => setPlaylistSetupView("settings")}><Settings2 aria-hidden="true" size={16} />Configurações <span className={`playlist-setting-state ${autoSkipErrors ? "is-enabled" : ""}`} aria-label={autoSkipErrors ? "Pular vídeos com erro ativado" : "Pular vídeos com erro desativado"} /></button>
-      </div>
+      <SegmentedControl className="playlist-setup-tabs" label="Etapa da playlist" onChange={setPlaylistSetupView} options={[
+        { label: <><ListPlus aria-hidden="true" size={16} />Vídeos</>, value: "videos" },
+        { label: <><Settings2 aria-hidden="true" size={16} />Configurações <span className={`playlist-setting-state ${autoSkipErrors ? "is-enabled" : ""}`} aria-label={autoSkipErrors ? "Pular vídeos com erro ativado" : "Pular vídeos com erro desativado"} /></>, value: "settings" },
+      ]} value={playlistSetupView} />
       {playlistSetupView === "settings" ? <section className="playlist-settings-panel" aria-label="Configurações da playlist">
         <div className="playlist-settings-heading">
           <div><h3>Configurações da playlist</h3><p>Defina como a fila reage quando um vídeo não pode ser reproduzido.</p></div>
@@ -186,20 +190,17 @@ export function ReplayComposer({
         <div><input autoComplete="url" id="youtube-playlist-url" inputMode="url" onChange={(event) => setYoutubePlaylistUrl(event.target.value)} placeholder="https://www.youtube.com/playlist?list=..." value={youtubePlaylistUrl} /><button className="secondary-button" disabled={!youtubePlaylistUrl.trim() || isImportingYoutubePlaylist} onClick={() => void importYoutubePlaylist()} type="button"><Download aria-hidden="true" size={16} />{isImportingYoutubePlaylist ? "Importando…" : "Importar"}</button></div>
         <p>Importa até 100 vídeos públicos com 1 repetição cada.</p>
       </div>
-      <div className="playlist-input-mode" role="tablist" aria-label="Forma de montar a playlist">
-        <button className={playlistInputMode === "simple" ? "mode-button is-selected" : "mode-button"} type="button" role="tab" aria-selected={playlistInputMode === "simple"} onClick={() => onPlaylistInputModeChange("simple")}>Colar lista</button>
-        <button className={playlistInputMode === "advanced" ? "mode-button is-selected" : "mode-button"} type="button" role="tab" aria-selected={playlistInputMode === "advanced"} onClick={() => onPlaylistInputModeChange("advanced")}>Editar por campos</button>
-      </div>
+      <PlaylistInputModeToggle onChange={onPlaylistInputModeChange} value={playlistInputMode} />
       {isLoadingSavedPlaylists && <p className="field-help" role="status">Carregando suas playlists…</p>}
       {savedPlaylistsError && <p className="field-error" role="alert">{savedPlaylistsError} <button className="saved-playlists-retry" onClick={onRetrySavedPlaylists} type="button">Tentar novamente</button></p>}
       {savedPlaylists.length > 0 && <section className="saved-playlists" aria-labelledby="saved-playlists-title">
         <h3 id="saved-playlists-title">Minhas playlists</h3>
-        <div>{savedPlaylists.map((playlist) => <button className="saved-playlist" type="button" key={playlist.id} onClick={() => onLoadSavedPlaylist(playlist)}><span className="saved-playlist-name">{playlist.name}</span><span className="saved-playlist-count">{playlist.items.length} {playlist.items.length === 1 ? "vídeo" : "vídeos"}</span></button>)}</div>
+        <div>{savedPlaylists.map((playlist) => <button className="saved-playlist" type="button" key={playlist.id} onClick={() => onLoadSavedPlaylist(playlist)}><span className="saved-playlist-name">{playlist.name}</span><span className="saved-playlist-count">{playlist.items.length} {pluralize(playlist.items.length, "vídeo", "vídeos")}</span></button>)}</div>
       </section>}
       {playlistInputMode === "simple" ? <div className="simple-playlist-input">
         <label htmlFor="simple-playlist">Vídeos e repetições</label>
         <textarea id="simple-playlist" value={simplePlaylist} onChange={(event) => onSimplePlaylistChange(event.target.value)} placeholder={"https://youtube.com/watch?v=exemplo;3\nhttps://vimeo.com/exemplo;1"} spellCheck="false" />
-        <p className="playlist-line-format">Use uma linha por vídeo, neste formato: <code>https://youtube.com/watch?v=exemplo;3</code>{simplePlaylistLineCount > 0 && <span className="playlist-summary">{simplePlaylistLineCount} {simplePlaylistLineCount === 1 ? "vídeo" : "vídeos"} · {simplePlaylistItemsCount} repetições</span>}</p>
+        <p className="playlist-line-format">Use uma linha por vídeo, neste formato: <code>https://youtube.com/watch?v=exemplo;3</code>{simplePlaylistLineCount > 0 && <span className="playlist-summary">{simplePlaylistLineCount} {pluralize(simplePlaylistLineCount, "vídeo", "vídeos")} · {simplePlaylistItemsCount} repetições</span>}</p>
         {invalidSimpleLine >= 0 && <p className="field-error" role="alert">Revise a linha {invalidSimpleLine + 1}: coloque o link, ponto e vírgula, e a quantidade.</p>}
       </div> : <div className="playlist-editor" aria-label="Vídeos da playlist">
         {drafts.map((draft, index) => {
@@ -216,7 +217,7 @@ export function ReplayComposer({
               {uploadName && <span className="playlist-source-label">Áudio enviado: {uploadName}</span>}
               <input aria-description={draft.title ? "O título é exibido enquanto o campo não está ativo. Foque para editar a URL." : undefined} aria-invalid={rowInvalid} className={draft.title && !isSourceRevealed ? "is-display-title" : undefined} id={`playlist-url-${draft.id}`} inputMode="url" autoComplete="url" onBlur={() => setFocusedDraftId((current) => current === draft.id ? null : current)} onChange={(event) => onUpdateDraft(draft.id, "src", event.target.value)} onFocus={() => setFocusedDraftId(draft.id)} onMouseEnter={() => setHoveredDraftId(draft.id)} onMouseLeave={() => setHoveredDraftId((current) => current === draft.id ? null : current)} placeholder="Cole a URL do vídeo" title={draft.title ? (isSourceRevealed ? draft.src : "Clique ou foque para editar a URL") : undefined} value={displaySource} />
               {renderVerification(verification)}
-              {verification?.status === "unavailable" && <button className="verification-edit" type="button" onClick={() => document.getElementById(`playlist-url-${draft.id}`)?.focus()}><Pencil aria-hidden="true" size={13} />Editar URL</button>}
+              {verification?.status === "unavailable" && <button className="verification-edit" type="button" onClick={() => document.getElementById(`playlist-url-${draft.id}`)?.focus()}><Pencil aria-hidden="true" size={14} />Editar URL</button>}
             </span>
             <label className="sr-only" htmlFor={`playlist-count-${draft.id}`}>Repetições do vídeo {index + 1}</label>
             <input id={`playlist-count-${draft.id}`} type="number" min="1" step="1" value={draft.repetitions} onChange={(event) => onUpdateDraft(draft.id, "repetitions", event.target.value)} aria-invalid={rowInvalid} />
@@ -224,7 +225,7 @@ export function ReplayComposer({
           </div>;
         })}
       </div>}
-      {playlistInputMode === "advanced" && <div className="playlist-editor-toolbar"><span className="playlist-form-summary" aria-live="polite">{drafts.length} {drafts.length === 1 ? "vídeo" : "vídeos"} · {advancedPlaylistRepetitions} {advancedPlaylistRepetitions === 1 ? "execução" : "execuções"}</span><div className="playlist-editor-actions"><button className="add-row" type="button" onClick={onAddDraft}><Plus aria-hidden="true" size={18} />Adicionar outro vídeo</button>{isLoggedIn && <AudioUploadButton onUploaded={onUploadAudio} />}</div></div>}
+      {playlistInputMode === "advanced" && <div className="playlist-editor-toolbar"><span className="playlist-form-summary" aria-live="polite">{drafts.length} {pluralize(drafts.length, "vídeo", "vídeos")} · {advancedPlaylistRepetitions} {pluralize(advancedPlaylistRepetitions, "repetição", "repetições")}</span><div className="playlist-editor-actions"><button className="add-row" type="button" onClick={onAddDraft}><Plus aria-hidden="true" size={18} />Adicionar outro vídeo</button>{isLoggedIn && <AudioUploadButton onUploaded={onUploadAudio} />}</div></div>}
       {playlistInputMode === "simple" && Object.values(verificationResults).some((item) => item.id.startsWith("simple-")) && <div className="simple-verification-list" aria-label="Resultado da verificação">
         {Object.values(verificationResults).filter((item) => item.id.startsWith("simple-")).map((item) => <div className={`is-${item.status}`} key={item.id}>{renderVerification(item)}<span>{item.message}</span></div>)}
       </div>}
@@ -233,13 +234,13 @@ export function ReplayComposer({
     </>}
     {error && <p className="field-error" role="alert">{error}</p>}
     {!isEditingQueue && mode === "playlist" && <div className="playlist-actions">
-      {isLoggedIn && <button className="icon-save-button" type="button" onClick={onOpenSaveDialog} disabled={!canSubmitPlaylist || isSavingPlaylist} aria-label="Salvar playlist" title="Salvar playlist"><Save aria-hidden="true" size={18} /></button>}
-      {previewAvailable && <div className="control-group preview-rate" role="toolbar" aria-label="Velocidade inicial"><span>Começar em</span>{[1, 1.5, 2].map((rate) => <button key={rate} className={playbackRate === rate ? "mode-button is-selected" : "mode-button"} type="button" aria-pressed={playbackRate === rate} onClick={() => onPlaybackRateChange(rate)} title={`Começar em ${rate}x`}>{rate}x</button>)}</div>}
+      {isLoggedIn && <IconButton icon={Save} label="Salvar playlist" onClick={onOpenSaveDialog} disabled={!canSubmitPlaylist || isSavingPlaylist} />}
+      {previewAvailable && <PlaybackRateControl onChange={onPlaybackRateChange} value={playbackRate} variant="initial" />}
       <button className="secondary-button playlist-verify-button" type="button" disabled={!canSubmitPlaylist || isVerifyingPlaylist} onClick={() => void onVerifyPlaylist()}><ScanSearch aria-hidden="true" size={16} />{isVerifyingPlaylist ? "Testando…" : "Testar vídeos"}</button>
       {hasVerificationFailures ? <button className="primary-button celestial-start-button is-ready" type="button" onClick={focusFirstUnavailableVideo}><Pencil aria-hidden="true" size={18} />Editar vídeos</button> : <button className={`primary-button celestial-start-button ${canSubmitPlaylist ? "is-ready" : ""}`} type="submit" disabled={!canSubmitPlaylist || isVerifyingPlaylist}><Play aria-hidden="true" size={18} />{isVerifyingPlaylist ? "Testando vídeos…" : "Iniciar playlist"}</button>}
     </div>}
     {!isEditingQueue && mode === "single" && <button className={`primary-button celestial-start-button ${canSubmitSingle ? "is-ready" : ""}`} type="submit" disabled={!canSubmitSingle}><Play aria-hidden="true" size={18} />Iniciar</button>}
     {!isEditingQueue && formHint && <p className="field-help submit-hint" role="status">{formHint}</p>}
-    {!isEditingQueue && previewAvailable && mode === "single" && <div className="control-group preview-rate" role="toolbar" aria-label="Velocidade inicial"><span>Começar em</span>{[1, 1.5, 2].map((rate) => <button key={rate} className={playbackRate === rate ? "mode-button is-selected" : "mode-button"} type="button" aria-pressed={playbackRate === rate} onClick={() => onPlaybackRateChange(rate)} title={`Começar em ${rate}x`}>{rate}x</button>)}</div>}
+    {!isEditingQueue && previewAvailable && mode === "single" && <PlaybackRateControl onChange={onPlaybackRateChange} value={playbackRate} variant="initial" />}
   </form>;
 }

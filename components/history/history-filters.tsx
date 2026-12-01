@@ -1,4 +1,5 @@
 import { ListFilter, Search } from "lucide-react";
+import { pluralize } from "@/lib/pluralize";
 
 export type HistoryFiltersValue = {
   origin?: string;
@@ -10,12 +11,12 @@ export function HistoryFilters({ filters, origins, resultCount }: { filters: His
   return (
     <form className="history-filters">
       <label className="history-search">
-        <Search aria-hidden="true" size={15} />
+        <Search aria-hidden="true" size={16} />
         <span className="sr-only">Buscar no histórico</span>
         <input defaultValue={filters.q ?? ""} name="q" placeholder="Buscar vídeo ou origem" />
       </label>
       <label>
-        <span className="history-filter-label"><ListFilter aria-hidden="true" size={15} />Período</span>
+        <span className="history-filter-label"><ListFilter aria-hidden="true" size={16} />Período</span>
         <select defaultValue={filters.period ?? ""} name="period">
           <option value="">Tudo</option>
           <option value="7">Últimos 7 dias</option>
@@ -31,7 +32,7 @@ export function HistoryFilters({ filters, origins, resultCount }: { filters: His
         </select>
       </label>
       <button className="secondary-button" type="submit">Filtrar</button>
-      <output className="history-result-count" aria-live="polite">{resultCount} {resultCount === 1 ? "sessão" : "sessões"}</output>
+      <output className="history-result-count" aria-live="polite">{resultCount} {pluralize(resultCount, "sessão", "sessões")}</output>
     </form>
   );
 }

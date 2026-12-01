@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { DraftItem, Playlist, PlaylistInputMode } from "@/components/playlists/types";
 import type { AudioFile } from "@/hooks/use-audio-library";
@@ -11,6 +11,8 @@ import type { PlaylistVerificationItem, PlaylistVerificationTarget } from "@/lib
 type PlaylistSort = "recent" | "name" | "size";
 type PlaylistManagerView = "library" | "editor";
 
+export const UNDO_WINDOW_MS = 6000;
+
 export function usePlaylistManager(initialPlaylists: Playlist[]) {
   const [playlists, setPlaylists] = useState(initialPlaylists);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -20,7 +22,8 @@ export function usePlaylistManager(initialPlaylists: Playlist[]) {
   const [items, setItems] = useState<DraftItem[]>([initialDraftItem]);
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<Playlist | null>(null);
+  const [undoTarget, setUndoTarget] = useState<Playlist | null>(null);
+  const pendingDelete = useRef<{ index: number; playlist: Playlist; timer: number } | null>(null);
   const [shareTarget, setShareTarget] = useState<Playlist | null>(null);
   const [isSharing, setIsSharing] = useState(false);
   const [search, setSearch] = useState("");
@@ -116,14 +119,42 @@ export function usePlaylistManager(initialPlaylists: Playlist[]) {
     setMessage(selected ? "Alterações salvas." : "Playlist criada e salva.");
   }
 
-  async function remove(playlist: Playlist) {
-    const response = await fetch(`/api/playlists/${playlist.id}`, { method: "DELETE" });
-    if (!response.ok) return setMessage("Não foi possível apagar esta playlist agora.");
-    setPlaylists((current) => current.filter((currentPlaylist) => currentPlaylist.id !== playlist.id));
-    if (selectedId === playlist.id) showLibrary();
-    setMessage("Playlist apagada.");
-    setDeleteTarget(null);
+  async function commitDelete(playlist: Playlist, index: number) {
+    const response = await fetch(`/api/playlists/${playlist.id}`, { method: "DELETE", keepalive: true }).catch(() => null);
+    if (response?.ok) return;
+    setPlaylists((current) => current.some((item) => item.id === playlist.id) ? current : [...current.slice(0, index), playlist, ...current.slice(index)]);
+    setMessage("Não foi possível apagar esta playlist agora.");
   }
+
+  function flushPendingDelete() {
+    const pending = pendingDelete.current;
+    if (!pending) return;
+    window.clearTimeout(pending.timer);
+    pendingDelete.current = null;
+    setUndoTarget(null);
+    void commitDelete(pending.playlist, pending.index);
+  }
+
+  // A API apaga de vez, então a chamada espera a janela de desfazer.
+  function remove(playlist: Playlist) {
+    flushPendingDelete();
+    const index = playlists.findIndex((item) => item.id === playlist.id);
+    setPlaylists((current) => current.filter((item) => item.id !== playlist.id));
+    if (selectedId === playlist.id) showLibrary();
+    setUndoTarget(playlist);
+    pendingDelete.current = { index: Math.max(index, 0), playlist, timer: window.setTimeout(flushPendingDelete, UNDO_WINDOW_MS) };
+  }
+
+  function undoRemove() {
+    const pending = pendingDelete.current;
+    if (!pending) return;
+    window.clearTimeout(pending.timer);
+    pendingDelete.current = null;
+    setUndoTarget(null);
+    setPlaylists((current) => [...current.slice(0, pending.index), pending.playlist, ...current.slice(pending.index)]);
+  }
+
+  useEffect(() => flushPendingDelete, []); // eslint-disable-line react-hooks/exhaustive-deps -- apaga o que ficou pendente ao sair da tela
 
   async function setShared(playlist: Playlist, isPublic: boolean) {
     setIsSharing(true);
@@ -178,7 +209,6 @@ export function usePlaylistManager(initialPlaylists: Playlist[]) {
   return {
     availableDomains,
     create,
-    deleteTarget,
     duplicatePlaylist,
     edit,
     filteredPlaylists,
@@ -191,11 +221,12 @@ export function usePlaylistManager(initialPlaylists: Playlist[]) {
     name,
     playlists,
     remove,
+    undoRemove,
+    undoTarget,
     search,
     showLibrary,
     selected,
     selectedId,
-    setDeleteTarget,
     setDomainFilter,
     setName,
     setSearch,

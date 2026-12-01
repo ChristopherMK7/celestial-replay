@@ -1,6 +1,6 @@
 import type { VideoItem } from "@/lib/replay-playlist";
 
-export type PlaylistSegment = { id: string; label: string; tone: number; weight: number };
+export type PlaylistSegment = { id: string; label: string; weight: number };
 
 export function getTotalRepetitions(queue: VideoItem[]) {
   return queue.reduce((total, item) => total + item.repetitions - (item.skippedRepetitions ?? 0), 0);
@@ -30,7 +30,6 @@ export function buildPlaylistSegments(queue: VideoItem[], durations: Record<stri
     return Array.from({ length: item.repetitions - (item.skippedRepetitions ?? 0) }, (_, repetitionIndex) => ({
       id: `${item.id}-${repetitionIndex}`,
       label: `Vídeo ${videoIndex + 1}, repetição ${repetitionIndex + 1}`,
-      tone: videoIndex % 4,
       weight: segmentDuration,
     }));
   });

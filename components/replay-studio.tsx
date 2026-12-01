@@ -1,15 +1,17 @@
 "use client";
 
-import { forwardRef, type FormEvent, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { forwardRef, type FormEvent, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { ListMusic, RotateCcw, Save, Trash2, Video, X } from "lucide-react";
 
+import { ModalDialog } from "@/components/modal-dialog";
 import { PlaybackQueue } from "@/components/playback-queue";
 import { ReplayComposer } from "@/components/replay-composer";
 import { ReplayPlayerSurface } from "@/components/replay-player-surface";
+import { SegmentedControl } from "@/components/segmented-control";
 import { authClient } from "@/lib/auth-client";
 import { playbackErrorMessage } from "@/lib/playback-error";
 import { type VideoItem, makeDraft, makeItem } from "@/lib/replay-playlist";
-import { getPlayerStatus } from "@/lib/replay-session";
+import { getPlayerStatus, getProgressLabel } from "@/lib/replay-session";
 import { canSavePlaylist } from "@/lib/replay-validation";
 import { canPlaySrc } from "@/components/react-player-client";
 import { useResolvedMediaSource } from "@/hooks/use-resolved-media-source";
@@ -21,6 +23,8 @@ import { useSessionPersistence } from "@/hooks/use-session-persistence";
 import { useSavedPlaylists } from "@/hooks/use-saved-playlists";
 import { useTransportShortcuts } from "@/hooks/use-transport-shortcuts";
 import { useQueueMetadata, useVideoMetadata } from "@/hooks/use-video-metadata";
+import { pluralize } from "@/lib/pluralize";
+import { IconButton } from "@/components/icon-button";
 
 export type ReplayStudioHandle = {
   nextVideo: () => void;
@@ -105,7 +109,7 @@ export const ReplayStudio = forwardRef<ReplayStudioHandle, ReplayStudioProps>(fu
   recordCompletedVideoRef.current = recordCompletedVideo;
 
   const isEditingQueue = mode === "playlist" && activeIndex !== null && queue.length > 0 && !isSessionComplete;
-  const progressLabel = activeIndex === null || error || isSessionComplete ? null : `Vídeo ${activeIndex + 1} de ${queue.length} · ${completedRepetitions} de ${totalRepetitions} repetições concluídas`;
+  const progressLabel = activeIndex === null || error || isSessionComplete ? null : getProgressLabel({ completedRepetitions, queueLength: queue.length, totalRepetitions, videoIndex: activeIndex });
   const previewVideo = useMemo<VideoItem | null>(() => {
     if (activeVideo) return null;
     if (mode === "single" && singleReplay) return { id: "single-preview", src: singleReplay.src, repetitions: singleReplay.count };
@@ -122,15 +126,6 @@ export const ReplayStudio = forwardRef<ReplayStudioHandle, ReplayStudioProps>(fu
   const queueMetadata = useQueueMetadata(queue.map((item) => item.src));
 
   const playerStatus = isSessionComplete && queue.some((item) => item.skippedRepetitions) ? "Fila encerrada com vídeos pulados por erro." : getPlayerStatus({ previewVideo, activeVideo, isPlaying, hasPlaybackStarted, playBlocked, isSessionComplete, error, fallbackStatus: status, remaining });
-
-  useEffect(() => {
-    if (!isSaveDialogOpen) return;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setIsSaveDialogOpen(false);
-    };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [isSaveDialogOpen]);
 
   const startNewPlaylist = () => {
     setDraftPlaylistId(null);
@@ -151,7 +146,7 @@ export const ReplayStudio = forwardRef<ReplayStudioHandle, ReplayStudioProps>(fu
       setDraftPlaylistId(null);
       setPlaylistInputMode("advanced");
       setDrafts(payload.items.map((item) => ({ id: crypto.randomUUID(), src: item.url, title: item.title, repetitions: String(item.repetitions) })));
-      setPlaylistSaveMessage(payload.hasMore ? "Os primeiros 100 vídeos foram importados. Revise antes de iniciar." : `${payload.items.length} ${payload.items.length === 1 ? "vídeo importado" : "vídeos importados"}. Revise antes de iniciar.`);
+      setPlaylistSaveMessage(payload.hasMore ? "Os primeiros 100 vídeos foram importados. Revise antes de iniciar." : `${payload.items.length} ${pluralize(payload.items.length, "vídeo importado", "vídeos importados")}. Revise antes de iniciar.`);
       return true;
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Não foi possível importar essa playlist agora.");
@@ -178,7 +173,10 @@ export const ReplayStudio = forwardRef<ReplayStudioHandle, ReplayStudioProps>(fu
 
   const openSaveDialog = (target: "draft" | "queue") => {
     setSaveTarget(target);
-    setSaveName(target === "draft" ? playlistName : queuePlaylistName);
+    const currentName = target === "draft" ? playlistName : queuePlaylistName;
+    // Nome padrão repetido vira lista de "Minha playlist"; sugere o título do primeiro vídeo.
+    const firstTitle = target === "draft" ? drafts[0]?.title : queue[0] ? queueMetadata[queue[0].src]?.title : null;
+    setSaveName(currentName === "Minha playlist" && firstTitle ? firstTitle.slice(0, 80) : currentName);
     setSaveDialogError(null);
     setIsSaveDialogOpen(true);
   };
@@ -257,7 +255,7 @@ export const ReplayStudio = forwardRef<ReplayStudioHandle, ReplayStudioProps>(fu
       }
       if (!hasCurrentVerification) {
         await verify();
-        setStatus("Teste concluído. Revise os itens marcados e clique em Iniciar playlist quando estiver pronto.");
+        setStatus("Teste concluído. Revise os itens marcados antes de iniciar.");
         return;
       }
     }
@@ -276,21 +274,17 @@ export const ReplayStudio = forwardRef<ReplayStudioHandle, ReplayStudioProps>(fu
     togglePlayback: togglePlay,
   }), [nextVideo, seekBy, toggleMute, togglePlay]);
 
-  // o céu (StarfieldCanvas) reage ao começo da reprodução e a cada repetição concluída
-  useEffect(() => { if (isPlaying && hasPlaybackStarted) window.dispatchEvent(new Event("celestial:warp")); }, [isPlaying, hasPlaybackStarted]);
-  useEffect(() => { if (completedRepetitions > 0) window.dispatchEvent(new Event("celestial:pulse")); }, [completedRepetitions]);
-
   return (
     <>
       <section className={`studio-shell${mode === "playlist" && queue.length > 0 ? " has-playback-queue" : ""}${activeVideo && !error ? " is-playing-session" : ""}`} aria-labelledby="studio-title">
         <div className="studio-session-area">
-          {resumeSession && <aside className="resume-session" aria-label="Sessão disponível para retomar"><div><strong>Continue de onde parou</strong><span>{resumeSession.playlistName} · vídeo {resumeSession.activeIndex + 1} de {resumeSession.queue.length} · repetição {Math.max(1, (resumeSession.queue[resumeSession.activeIndex]?.repetitions ?? 1) - resumeSession.remaining + 1)} de {resumeSession.queue[resumeSession.activeIndex]?.repetitions ?? 1}</span></div><div className="resume-session-actions"><button className="icon-save-button" type="button" onClick={() => setIsDiscardResumeOpen(true)} aria-label="Descartar sessão salva" title="Descartar sessão"><Trash2 aria-hidden="true" size={16} /></button><button className="secondary-button" type="button" onClick={resume}><RotateCcw aria-hidden="true" size={16} />Retomar</button></div></aside>}
+          {resumeSession && <aside className="resume-session" aria-label="Sessão disponível para retomar"><div><strong>Continue de onde parou</strong><span>{resumeSession.playlistName} · vídeo {resumeSession.activeIndex + 1} de {resumeSession.queue.length} · repetição {Math.max(1, (resumeSession.queue[resumeSession.activeIndex]?.repetitions ?? 1) - resumeSession.remaining + 1)} de {resumeSession.queue[resumeSession.activeIndex]?.repetitions ?? 1}</span></div><div className="resume-session-actions"><IconButton icon={Trash2} label="Descartar sessão salva" size={16} title="Descartar sessão" onClick={() => setIsDiscardResumeOpen(true)} /><button className="secondary-button" type="button" onClick={resume}><RotateCcw aria-hidden="true" size={16} />Retomar</button></div></aside>}
         </div>
 
-        <div className="mode-switch studio-mode-switch" role="tablist" aria-label="Modo de reprodução">
-          <button className={mode === "single" ? "mode-button is-selected" : "mode-button"} type="button" role="tab" aria-selected={mode === "single"} onClick={() => setMode("single")}><Video aria-hidden="true" size={16} />Vídeo único</button>
-          <button className={mode === "playlist" ? "mode-button is-selected" : "mode-button"} type="button" role="tab" aria-selected={mode === "playlist"} onClick={() => setMode("playlist")}><ListMusic aria-hidden="true" size={16} />Playlist</button>
-        </div>
+        <SegmentedControl className="mode-switch studio-mode-switch" label="Modo de reprodução" onChange={setMode} options={[
+          { label: <><Video aria-hidden="true" size={16} />Vídeo único</>, value: "single" },
+          { label: <><ListMusic aria-hidden="true" size={16} />Playlist</>, value: "playlist" },
+        ]} value={mode} />
 
         <div className={`studio-grid ${displayedVideo ? "has-media" : "is-empty"}${activeVideo && !error ? " is-playing" : ""}`}>
           <ReplayComposer
@@ -415,18 +409,16 @@ export const ReplayStudio = forwardRef<ReplayStudioHandle, ReplayStudioProps>(fu
 
         {mode === "playlist" && queue.length > 0 && <PlaybackQueue activeIndex={activeIndex} completedQueue={isSessionComplete ? queue.filter((item) => !item.skippedRepetitions) : completedQueue} error={error} hasPlaybackStarted={hasPlaybackStarted} isLoggedIn={isLoggedIn} isPlaying={isPlaying} isSavedPlaylist={activeSavedPlaylistId !== null} isSaving={isSavingQueue} isSessionComplete={isSessionComplete} metadata={queueMetadata} onAddToQueue={appendToQueue} onRemoveFutureItem={removeFutureItem} onRestartSession={restartSession} onSave={() => openSaveDialog("queue")} onStartNewPlaylist={startNewPlaylist} onStop={() => setIsStopConfirmOpen(true)} onUpdateUpcomingItem={updateUpcomingItem} queue={queue} remaining={remaining} saveMessage={queueSaveMessage} visibleQueue={visibleQueue} />}
       </section>
-      {isDiscardResumeOpen && <div className="confirm-backdrop" role="presentation"><section aria-labelledby="discard-resume-title" aria-modal="true" className="confirm-dialog" role="alertdialog"><h2 id="discard-resume-title">Descartar retomada?</h2><p>O ponto salvo desta playlist será removido.</p><div><button className="secondary-button" onClick={() => setIsDiscardResumeOpen(false)} type="button">Cancelar</button><button className="danger-button" onClick={discardResume} type="button">Descartar</button></div></section></div>}
-      {isStopConfirmOpen && <div className="confirm-backdrop" role="presentation"><section aria-labelledby="stop-playlist-title" aria-modal="true" className="confirm-dialog" role="alertdialog"><h2 id="stop-playlist-title">Encerrar playlist?</h2><p>A reprodução será interrompida e o ponto de retomada será removido. Seus vídeos e o rascunho continuam disponíveis.</p><div><button className="secondary-button" onClick={() => setIsStopConfirmOpen(false)} type="button">Continuar</button><button className="danger-button" onClick={() => { setIsStopConfirmOpen(false); stopPlaylist(); }} type="button">Encerrar</button></div></section></div>}
-      {isSaveDialogOpen && isLoggedIn && <div className="profile-backdrop" role="presentation" onMouseDown={() => setIsSaveDialogOpen(false)}>
-        <section className="save-playlist-dialog" role="dialog" aria-modal="true" aria-labelledby="save-playlist-title" onMouseDown={(event) => event.stopPropagation()}>
-          <button className="auth-dialog-close" type="button" onClick={() => setIsSaveDialogOpen(false)} aria-label="Fechar"><X aria-hidden="true" size={18} /></button>
-          <div className="profile-heading"><span className="history-heading-icon"><Save aria-hidden="true" size={21} /></span><div><h2 id="save-playlist-title">Salvar playlist</h2><p>Escolha um nome para encontrá-la na sua biblioteca.</p></div></div>
+      {isDiscardResumeOpen && <ModalDialog className="confirm-dialog" labelledBy="discard-resume-title" onClose={() => setIsDiscardResumeOpen(false)} role="alertdialog"><h2 id="discard-resume-title">Descartar retomada?</h2><p>O ponto salvo desta playlist será removido.</p><div><button className="secondary-button" onClick={() => setIsDiscardResumeOpen(false)} type="button">Cancelar</button><button className="danger-button" onClick={discardResume} type="button">Descartar</button></div></ModalDialog>}
+      {isStopConfirmOpen && <ModalDialog className="confirm-dialog" labelledBy="stop-playlist-title" onClose={() => setIsStopConfirmOpen(false)} role="alertdialog"><h2 id="stop-playlist-title">Encerrar playlist?</h2><p>A reprodução para e o ponto de retomada é apagado. Os vídeos e o rascunho continuam aqui.</p><div><button className="secondary-button" onClick={() => setIsStopConfirmOpen(false)} type="button">Continuar</button><button className="danger-button" onClick={() => { setIsStopConfirmOpen(false); stopPlaylist(); }} type="button">Encerrar</button></div></ModalDialog>}
+      {isSaveDialogOpen && isLoggedIn && <ModalDialog className="save-playlist-dialog" labelledBy="save-playlist-title" onClose={() => setIsSaveDialogOpen(false)}>
+          <button className="auth-dialog-close" type="button" onClick={() => setIsSaveDialogOpen(false)} aria-label="Fechar" title="Fechar"><X aria-hidden="true" size={18} /></button>
+          <div className="profile-heading"><span className="history-heading-icon"><Save aria-hidden="true" size={18} /></span><div><h2 id="save-playlist-title">Salvar playlist</h2><p>O nome aparece na sua biblioteca.</p></div></div>
           <label htmlFor="save-playlist-name">Nome da playlist</label>
-          <input id="save-playlist-name" value={saveName} onChange={(event) => setSaveName(event.target.value)} maxLength={80} autoComplete="off" autoFocus />
+          <input id="save-playlist-name" value={saveName} onChange={(event) => setSaveName(event.target.value)} maxLength={80} autoComplete="off" data-autofocus />
           {saveDialogError && <p className="field-error" role="alert">{saveDialogError}</p>}
           <button className="primary-button" type="button" onClick={() => void savePlaylist()} disabled={!saveName.trim() || isSavingPlaylist || isSavingQueue}>{isSavingPlaylist || isSavingQueue ? "Salvando…" : "Salvar"}</button>
-        </section>
-      </div>}
+      </ModalDialog>}
     </>
   );
 });

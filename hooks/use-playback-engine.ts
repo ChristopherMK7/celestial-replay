@@ -292,7 +292,7 @@ export function usePlaybackEngine({ attemptPlay, clearResumeSession, duration, e
     setHasPlaybackStarted(false);
     setIsSessionComplete(false);
     setError(null);
-    setStatus("Monte uma playlist e inicie quando estiver tudo pronto.");
+    setStatus("Monte uma playlist e inicie quando estiver pronta.");
   };
 
   const stopQueue = () => {
@@ -319,7 +319,7 @@ export function usePlaybackEngine({ attemptPlay, clearResumeSession, duration, e
     setIsSessionComplete(false);
     setPlayBlocked(false);
     setError(null);
-    setStatus("Playlist encerrada. Escolha ou monte outra para iniciar sem pressa.");
+    setStatus("Playlist encerrada. Escolha ou monte outra.");
   };
 
   const resumeQueue = (session: ResumableSession) => {

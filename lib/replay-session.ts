@@ -41,11 +41,16 @@ type PlayerStatusInput = {
 
 export function getPlayerStatus({ previewVideo, activeVideo, isPlaying, hasPlaybackStarted, playBlocked, isSessionComplete, error, fallbackStatus, remaining }: PlayerStatusInput) {
   if (isSessionComplete) return "Sessão concluída.";
-  if (previewVideo && !error) return "Vídeo carregado. Clique em Iniciar para começar.";
+  if (previewVideo && !error) return "Vídeo carregado. Clique em Iniciar quando quiser.";
   if (activeVideo && isPlaying && !hasPlaybackStarted && !error) {
     return playBlocked ? "O navegador bloqueou o início automático. Clique em Continuar." : "Iniciando reprodução…";
   }
   if (activeVideo && isPlaying && !error) return `Reproduzindo ${activeVideo.repetitions - remaining + 1} de ${activeVideo.repetitions}.`;
   if (activeVideo && !error) return "Reprodução pausada.";
   return fallbackStatus;
+}
+
+export function getProgressLabel({ completedRepetitions, queueLength, totalRepetitions, videoIndex }: { completedRepetitions: number; queueLength: number; totalRepetitions: number; videoIndex: number }) {
+  const repetitions = `${completedRepetitions} de ${totalRepetitions} repetições concluídas`;
+  return queueLength > 1 ? `Vídeo ${videoIndex + 1} de ${queueLength} · ${repetitions}` : repetitions;
 }

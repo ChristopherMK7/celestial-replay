@@ -10,7 +10,7 @@ import { authClient } from "@/lib/auth-client";
 import { playbackErrorMessage } from "@/lib/playback-error";
 import { savePlaylist as persistPlaylist } from "@/lib/replay-api";
 import { makeItem, type VideoItem } from "@/lib/replay-playlist";
-import { getPlayerStatus } from "@/lib/replay-session";
+import { getPlayerStatus, getProgressLabel } from "@/lib/replay-session";
 import { usePlaybackEngine } from "@/hooks/use-playback-engine";
 import { usePlayerMedia } from "@/hooks/use-player-media";
 import { useResolvedMediaSource } from "@/hooks/use-resolved-media-source";
@@ -73,7 +73,7 @@ export function SharedPlaylistView({ items, name }: SharedPlaylistViewProps) {
   const { isResolving: isMediaResolving, resolvedSrc: resolvedMediaSrc } = useResolvedMediaSource(displayedVideo);
   const videoMetadata = useVideoMetadata(activeVideo?.src, previewVideo?.src);
   const playerStatus = isSessionComplete && queue.some((item) => item.skippedRepetitions) ? "Fila encerrada com vídeos pulados por erro." : getPlayerStatus({ activeVideo, error, fallbackStatus: status, hasPlaybackStarted, isPlaying, isSessionComplete, playBlocked, previewVideo, remaining });
-  const progressLabel = activeIndex === null || error || isSessionComplete ? null : `Vídeo ${activeIndex + 1} de ${queue.length} · ${completedRepetitions} de ${totalRepetitions} repetições concluídas`;
+  const progressLabel = activeIndex === null || error || isSessionComplete ? null : getProgressLabel({ completedRepetitions, queueLength: queue.length, totalRepetitions, videoIndex: activeIndex });
 
   useTransportShortcuts({ activeIndex, activeVideo, nextVideo, playerRef, previousVideo, remaining, seekBy, setIsPlaying, setVolume });
 
@@ -177,7 +177,7 @@ export function SharedPlaylistView({ items, name }: SharedPlaylistViewProps) {
           youtubePlaylistSources={youtubePlaylistSources}
         />
       </div>
-      <p className="shared-playlist-footer"><Link href="/">Criar minha própria playlist →</Link></p>
+      <p className="shared-playlist-footer"><Link href="/">Criar minha própria playlist</Link></p>
       <Toast message={saveMessage} tone={saveMessage?.startsWith("Não foi") ? "error" : "success"} />
     </section>
   );

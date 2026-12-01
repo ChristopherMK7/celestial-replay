@@ -43,7 +43,7 @@ export function usePlaylistComposer({ initialMode = "single", setError, setStatu
     ? !source.trim()
       ? "Cole a URL do vídeo para liberar o início."
       : !isSupportedReplaySource(source, canPlaySrc)
-        ? "Essa URL não é reproduzível aqui — use YouTube, Vimeo ou arquivo direto."
+        ? "Essa URL não toca aqui. Use YouTube, Vimeo ou um arquivo direto."
         : "Repetições: número inteiro maior que zero."
     : null;
   const firstBadDraft = playlistInputMode === "advanced"
@@ -53,7 +53,7 @@ export function usePlaylistComposer({ initialMode = "single", setError, setStatu
     ? playlistInputMode === "simple"
       ? "Revise a lista: cada linha precisa de um link e uma quantidade válidos."
       : firstBadDraft >= 0
-        ? `Revise o vídeo ${firstBadDraft + 1}: URL ou repetições inválidas.`
+        ? drafts[firstBadDraft].src.trim() ? `Revise o vídeo ${firstBadDraft + 1}: URL ou repetições inválidas.` : `Cole a URL do vídeo ${firstBadDraft + 1} para liberar o início.`
         : "Revise os vídeos da playlist."
     : null;
   const simplePlaylistLineCount = simplePlaylist.split("\n").filter((line) => line.trim()).length;

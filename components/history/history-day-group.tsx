@@ -3,14 +3,15 @@ import type { CSSProperties } from "react";
 import { AudioLines, CalendarClock, ChevronDown, ExternalLink, Repeat2, RotateCcw, Video, Youtube } from "lucide-react";
 
 import { displayHost, displaySource, historyDateTimeFormatter, historyDayLabel, type HistorySummary } from "@/lib/history-presentation";
+import { pluralize } from "@/lib/pluralize";
 
 type HistoryViewSummary = HistorySummary & { authorName: string | null; title: string };
 
 function SourceIcon({ url }: { url: string }) {
   const host = displayHost(url);
-  if (host.includes("youtube.com") || host === "youtu.be") return <Youtube aria-hidden="true" size={17} />;
-  if (host.includes("soundcloud.com")) return <AudioLines aria-hidden="true" size={17} />;
-  return <Video aria-hidden="true" size={17} />;
+  if (host.includes("youtube.com") || host === "youtu.be") return <Youtube aria-hidden="true" size={16} />;
+  if (host.includes("soundcloud.com")) return <AudioLines aria-hidden="true" size={16} />;
+  return <Video aria-hidden="true" size={16} />;
 }
 
 export function HistoryDayGroup({ entries, index }: { entries: HistoryViewSummary[]; index: number }) {
@@ -22,7 +23,7 @@ export function HistoryDayGroup({ entries, index }: { entries: HistoryViewSummar
     <details className="history-day" open={isToday} style={{ "--history-day-index": index } as CSSProperties}>
       <summary>
         <h2>{historyDayLabel(firstEntry.completedAt)}</h2>
-        <span>{entries.length} {entries.length === 1 ? "vídeo" : "vídeos"} · {totalRepetitions}× em {totalSessions} {totalSessions === 1 ? "sessão" : "sessões"}</span>
+        <span>{entries.length} {pluralize(entries.length, "vídeo", "vídeos")} · {totalRepetitions}× em {totalSessions} {pluralize(totalSessions, "sessão", "sessões")}</span>
         <ChevronDown aria-hidden="true" size={16} />
       </summary>
       <ol className="history-feed">
@@ -41,9 +42,9 @@ export function HistoryDayGroup({ entries, index }: { entries: HistoryViewSummar
                   <a className="history-source-link" href={entry.url} rel="noreferrer" target="_blank" title={entry.url}>{source}</a>
                 </div>
                 <div className="history-card-actions">
-                  <span className="timeline-count"><Repeat2 aria-hidden="true" size={14} />{entry.completedRepetitions}× em {entry.sessions} {entry.sessions === 1 ? "sessão" : "sessões"}</span>
+                  <span className="timeline-count"><Repeat2 aria-hidden="true" size={14} />{entry.completedRepetitions}× em {entry.sessions} {pluralize(entry.sessions, "sessão", "sessões")}</span>
                   <Link className="history-replay" href={`/?source=${encodeURIComponent(entry.url)}&repetitions=${entry.completedRepetitions}`}>
-                    <RotateCcw aria-hidden="true" size={15} />Repetir com mesma contagem
+                    <RotateCcw aria-hidden="true" size={16} />Repetir com mesma contagem
                   </Link>
                 </div>
               </article>

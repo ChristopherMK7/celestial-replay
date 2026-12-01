@@ -58,7 +58,7 @@ function HistoryHeading({ totalSessions }: { totalSessions: number }) {
 
   return (
     <header className="history-heading">
-      <span className="history-heading-icon"><History aria-hidden="true" size={22} /></span>
+      <span className="history-heading-icon"><History aria-hidden="true" size={20} /></span>
       <div><h1 id="history-title">Seu histórico</h1><p>{summary}</p></div>
     </header>
   );
@@ -68,14 +68,14 @@ function HistoryEmptyState({ filters }: { filters: HistoryFiltersValue }) {
   const hasFilters = Boolean(filters.q || filters.origin || filters.period);
   return (
     <section aria-live="polite" className="history-empty">
-      <span className="history-empty-icon"><History aria-hidden="true" size={22} /></span>
+      <span className="history-empty-icon"><History aria-hidden="true" size={20} /></span>
       <div>
         <h2>{hasFilters ? "Nenhuma sessão encontrada" : "Seu histórico começa na próxima repetição"}</h2>
         <p>{hasFilters ? "Ajuste ou limpe os filtros para ver outras sessões." : "Quando um vídeo terminar, ele fica pronto para repetir daqui."}</p>
       </div>
       {hasFilters
         ? <Link className="secondary-button" href="/history">Limpar filtros</Link>
-        : <Link className="primary-button" href="/"><Play aria-hidden="true" size={17} />Reproduzir um vídeo</Link>}
+        : <Link className="primary-button" href="/"><Play aria-hidden="true" size={16} />Reproduzir um vídeo</Link>}
     </section>
   );
 }

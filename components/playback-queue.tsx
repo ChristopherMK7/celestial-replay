@@ -6,6 +6,8 @@ import { normalizeVideoUrlInput } from "@/lib/media-url";
 import { isPlayableItem, parseSingleReplay, type VideoItem } from "@/lib/replay-playlist";
 import { isSupportedReplaySource } from "@/lib/replay-source";
 import { uploadDisplayNameFromUrl } from "@/lib/upload-display";
+import { pluralize } from "@/lib/pluralize";
+import { IconButton } from "@/components/icon-button";
 
 type PlaybackQueueProps = {
   activeIndex: number | null;
@@ -57,7 +59,7 @@ export function PlaybackQueue({
   const skippedQueue = queue.filter((item) => item.skippedRepetitions);
   const concludedQueue = queue.filter((item) => !item.skippedRepetitions);
   const completeLabel = skippedQueue.length ? "Fila encerrada" : "Playlist concluída";
-  const completeSummary = `${concludedQueue.length} ${concludedQueue.length === 1 ? "vídeo concluído" : "vídeos concluídos"}${skippedQueue.length ? ` · ${skippedQueue.length} ${skippedQueue.length === 1 ? "pulado" : "pulados"}` : ""}`;
+  const completeSummary = `${concludedQueue.length} ${pluralize(concludedQueue.length, "vídeo concluído", "vídeos concluídos")}${skippedQueue.length ? ` · ${skippedQueue.length} ${pluralize(skippedQueue.length, "pulado", "pulados")}` : ""}`;
   const currentItemRef = useRef<HTMLLIElement | null>(null);
   const [recentIndex, setRecentIndex] = useState<number | null>(null);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -137,7 +139,7 @@ export function PlaybackQueue({
             aria-label={`Remover vídeo ${index + 1} da fila`}
             title="Remover da fila"
           >
-            <Trash2 aria-hidden="true" size={15} />
+            <Trash2 aria-hidden="true" size={16} />
           </button>
         </> : <>
           <span className="queue-media-copy">
@@ -165,9 +167,7 @@ export function PlaybackQueue({
       <div className="queue-content">
       <div className="queue-expanded-actions">
         {!isSessionComplete && <button className="queue-stop-button" type="button" onClick={onStop} title="Pedir confirmação para encerrar a playlist" aria-label="Encerrar playlist em execução"><Square aria-hidden="true" size={14} />Encerrar playlist</button>}
-        {isLoggedIn && !isSavedPlaylist && <button className="icon-save-button" type="button" onClick={onSave} disabled={isSaving} aria-label="Salvar playlist em execução" title="Salvar playlist">
-          <Save aria-hidden="true" size={18} />
-        </button>}
+        {isLoggedIn && !isSavedPlaylist && <IconButton icon={Save} label="Salvar playlist em execução" title="Salvar playlist" onClick={onSave} disabled={isSaving} />}
       </div>
       {!isSessionComplete && <form className="queue-add-form" onSubmit={addToQueue} aria-label="Adicionar vídeo à fila">
         <label className="queue-add-source" htmlFor="queue-add-source">URL do vídeo<input id="queue-add-source" type="url" value={newSource} onChange={(event) => { setNewSource(normalizeVideoUrlInput(event.target.value)); setQueueMessage(null); }} required /></label>

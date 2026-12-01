@@ -3,13 +3,21 @@
 import dynamic from "next/dynamic";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject, type SyntheticEvent } from "react";
 import { createPortal } from "react-dom";
-import { Clapperboard, Keyboard, Maximize, MoreHorizontal, Pause, PictureInPicture2, Play, Repeat2, SkipBack, SkipForward, StepBack, StepForward, Volume2, VolumeX, X } from "lucide-react";
+import { Clapperboard, Keyboard, Maximize, MoreHorizontal, Pause, PictureInPicture2, Play, SkipBack, SkipForward, StepBack, StepForward, Volume2, VolumeX, X } from "lucide-react";
 
+import { PlaybackRateControl } from "@/components/playback-rate-control";
+import { PlaylistProgress } from "@/components/player/playlist-progress";
+import { PlayerEmptyState } from "@/components/player/player-empty-state";
+import { PreviewSteps } from "@/components/player/preview-steps";
+import { RepetitionBadge } from "@/components/player/repetition-badge";
+import { ShortcutList } from "@/components/player/shortcut-list";
 import { canEnablePIP } from "@/components/react-player-client";
 import { buildPlaylistSegments } from "@/lib/playback-progress";
 import { formatRemainingTime, formatTime, getHostname } from "@/lib/formatters";
 import type { VideoItem } from "@/lib/replay-playlist";
 import { uploadDisplayNameFromUrl } from "@/lib/upload-display";
+import { pluralize } from "@/lib/pluralize";
+import { IconButton } from "@/components/icon-button";
 
 const ReactPlayer = dynamic(() => import("@/components/react-player-client"), { ssr: false });
 
@@ -193,10 +201,10 @@ export function ReplayPlayerSurface({
   }, [isMobileVolumeOpen]);
 
   const renderMoreOptions = () => <>
-    <div className="player-speed-control" role="toolbar" aria-label="Velocidade">{[1, 1.5, 2].map((rate) => <button key={rate} className={playbackRate === rate ? "mode-button is-selected" : "mode-button"} type="button" aria-label={`Velocidade ${rate}x`} aria-pressed={playbackRate === rate} onClick={() => onSetPlaybackRate(rate)}>{rate}x</button>)}</div>
-    {(hasPrevVideo || hasNextVideo) && <div className="player-video-actions" role="toolbar" aria-label="Vídeos">{hasPrevVideo && <button className="icon-save-button" type="button" onClick={onPreviousVideo} aria-label="Vídeo anterior" title="Vídeo anterior"><SkipBack aria-hidden="true" size={18} /></button>}{hasNextVideo && <button className="icon-save-button" type="button" onClick={onNextVideo} aria-label="Próximo vídeo" title="Próximo vídeo"><StepForward aria-hidden="true" size={18} /></button>}</div>}
-    <div className="player-display-control" role="toolbar" aria-label="Exibição">{displayedVideo && canEnablePIP(displayedVideo.src) && <button className="icon-save-button" type="button" onClick={onTogglePip} aria-label="Picture-in-picture" title="Picture-in-picture" aria-pressed={pip}><PictureInPicture2 aria-hidden="true" size={18} /></button>}<button className="icon-save-button" type="button" onClick={onFullscreen} aria-label="Tela cheia" title="Tela cheia"><Maximize aria-hidden="true" size={18} /></button></div>
-    <details className="player-more-shortcuts"><summary><Keyboard aria-hidden="true" size={14} />Atalhos</summary><p>Espaço pausa · M silencia · ↑ ↓ volume · J/L avança ou volta 10 s · N/B muda de vídeo</p></details>
+    <PlaybackRateControl onChange={onSetPlaybackRate} value={playbackRate} variant="live" />
+    {(hasPrevVideo || hasNextVideo) && <div className="player-video-actions" role="toolbar" aria-label="Vídeos">{hasPrevVideo && <IconButton icon={SkipBack} label="Vídeo anterior" onClick={onPreviousVideo} />}{hasNextVideo && <IconButton icon={StepForward} label="Próximo vídeo" onClick={onNextVideo} />}</div>}
+    <div className="player-display-control" role="toolbar" aria-label="Exibição">{displayedVideo && canEnablePIP(displayedVideo.src) && <IconButton icon={PictureInPicture2} label="Picture-in-picture" onClick={onTogglePip} aria-pressed={pip} />}<IconButton icon={Maximize} label="Tela cheia" onClick={onFullscreen} /></div>
+    <details className="player-more-shortcuts"><summary><Keyboard aria-hidden="true" size={14} />Atalhos</summary><ShortcutList /></details>
   </>;
   const syncDuration = (event: SyntheticEvent<HTMLVideoElement>) => {
     const nextDuration = event.currentTarget?.duration;
@@ -291,7 +299,7 @@ export function ReplayPlayerSurface({
     <div className="player-status-band">
       <div className="session-bar">
         <div className="player-context">
-          <span className="player-context-icon"><Clapperboard aria-hidden="true" size={17} /></span>
+          <span className="player-context-icon"><Clapperboard aria-hidden="true" size={16} /></span>
           <div className="player-context-copy">
             {displayedVideo && <strong className="player-video-title" title={videoTitle ?? uploadTitle ?? displayedVideo.src}>{videoTitle ?? uploadTitle ?? fallbackTitle}</strong>}
             <small className="player-video-author">{uploadTitle ? "Áudio enviado" : videoAuthor ?? sourceHost}</small>
@@ -299,14 +307,10 @@ export function ReplayPlayerSurface({
             {durationStatus ? <small className="player-context-duration">{durationStatus}</small> : null}
           </div>
         </div>
-        {activeVideo && remaining > 0 && !error && <span className="player-repeat-badge"><Repeat2 aria-hidden="true" size={14} />{remaining} {remaining === 1 ? "repetição restante" : "repetições restantes"}</span>}
+        {activeVideo && remaining > 0 && !error && <RepetitionBadge remaining={remaining} total={activeVideo.repetitions} />}
       </div>
       {activeVideo && activeIndex !== null && queueLength > 1 && !error && <div className="player-mobile-session-summary" role="status"><span>Vídeo {activeIndex + 1} de {queueLength}</span><span>{remaining}× restantes</span></div>}
-      {queueLength > 0 && activeIndex !== null && totalRepetitions > 0 && !error && <>
-        <div className="playlist-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(playbackProgress)} aria-label={`Progresso da playlist: ${completedRepetitions} de ${totalRepetitions} repetições concluídas`} style={{ "--playlist-progress": playbackProgress / 100 } as CSSProperties}>
-          {playlistSegments.map((segment, index) => <span key={segment.id} className={`playlist-progress-segment tone-${segment.tone}${index < completedRepetitions ? " is-complete" : ""}${index === completedRepetitions ? " is-current" : ""}`} style={{ "--segment-weight": segment.weight, ...(index === completedRepetitions ? { "--segment-progress": currentRepetitionProgress } : {}) } as CSSProperties} title={`${segment.label} · ≈ ${formatTime(segment.weight)}`} aria-hidden="true" />)}
-        </div>
-      </>}
+      {queueLength > 0 && activeIndex !== null && totalRepetitions > 0 && !error && <PlaylistProgress completedRepetitions={completedRepetitions} currentRepetitionProgress={currentRepetitionProgress} progress={playbackProgress} segments={playlistSegments} totalRepetitions={totalRepetitions} />}
     </div>
 
     <div className="player-stage-motion" ref={playerStageRef}>
@@ -314,10 +318,10 @@ export function ReplayPlayerSurface({
       <div className="player-stage">
       {isSessionComplete && <div className="player-complete-state">
         <strong>{completeTitle}</strong>
-        <span>{skippedVideoCount ? `${completedRepetitions} repetições concluídas · ${skippedVideoCount} ${skippedVideoCount === 1 ? "vídeo pulado" : "vídeos pulados"}` : `${queueLength} ${queueLength === 1 ? "vídeo" : "vídeos"} · ${totalRepetitions} ${totalRepetitions === 1 ? "repetição" : "repetições"}`}</span>
+        <span>{skippedVideoCount ? `${completedRepetitions} repetições concluídas · ${skippedVideoCount} ${pluralize(skippedVideoCount, "vídeo pulado", "vídeos pulados")}` : `${queueLength} ${pluralize(queueLength, "vídeo", "vídeos")} · ${totalRepetitions} ${pluralize(totalRepetitions, "repetição", "repetições")}`}</span>
         <button className="primary-button" type="button" onClick={onRestartSession}>Reproduzir novamente</button>
       </div>}
-      {previewVideo && !error && <span className="preview-badge">Prévia carregada — nada toca ainda</span>}
+      {previewVideo && !error && <span className="preview-badge">Prévia: nada toca até você iniciar</span>}
       {playerSource && !error && !isSessionComplete ? <ReactPlayer
         key={useNativeYoutubePlaylist ? youtubePlaylistIds.join(",") : mountedSource}
         className="replay-player"
@@ -353,33 +357,19 @@ export function ReplayPlayerSurface({
         onCanPlay={syncDuration}
         onDurationChange={syncDuration}
         onError={activeVideo ? () => onPlaybackError(activeVideo.id) : onPreviewError}
-      /> : <div className="player-empty">
-        <span className="player-empty-icon"><Play aria-hidden="true" size={25} /></span>
-        <div>
-          <strong>{error ? "Não foi possível carregar esta fonte" : isMediaResolving ? "Preparando mídia…" : "Cole um vídeo para preparar a repetição"}</strong>
-          <p>{error ? "Tente novamente ou escolha outra fonte suportada." : isMediaResolving ? "Preparando uma fonte reproduzível para esta sessão." : "A prévia aparece aqui antes de qualquer reprodução."}</p>
-          {!error && !isMediaResolving && <small>Nada toca sem você clicar em Iniciar.</small>}
-        </div>
-        {error && activeVideo && <div className="player-recovery">
-          <button className="secondary-button" type="button" onClick={onRetry}>Tentar novamente</button>
-          {hasNextVideo && <button className="secondary-button" type="button" onClick={onNextVideo}>Pular vídeo</button>}
-        </div>}
-      </div>}
+      /> : <PlayerEmptyState canSkip={hasNextVideo} error={Boolean(error)} isResolving={isMediaResolving} onRetry={error && activeVideo ? onRetry : undefined} onSkip={onNextVideo} />}
       </div>
     </div>
 
-    {previewVideo && !activeVideo && !error && previewRepetitions && previewRepetitions > 0 ? <div className="preview-steps" role="img" aria-label={`${previewRepetitions} ${previewRepetitions === 1 ? "execução completa" : "execuções completas"} nesta sessão`}>
-      {Array.from({ length: Math.min(previewRepetitions, 12) }, (_, step) => <i key={step} />)}
-      <span>{previewRepetitions}×</span>
-    </div> : null}
+    {previewVideo && !activeVideo && !error && previewRepetitions && previewRepetitions > 0 ? <PreviewSteps repetitions={previewRepetitions} /> : null}
 
     {activeVideo && !error && <div className="control-bar">
       <div className="control-group control-primary"><button className="pause-button" type="button" onClick={onTogglePlay} aria-label={isPlaying ? hasPlaybackStarted ? "Pausar" : "Iniciando" : "Continuar"} title={isPlaying ? hasPlaybackStarted ? "Pausar" : "Iniciando" : "Continuar"}>{isPlaying && hasPlaybackStarted ? <Pause aria-hidden="true" size={18} /> : <Play aria-hidden="true" size={18} />}</button></div>
       <div className="control-group control-navigation" role="toolbar" aria-label="Navegar">
-        {hasPrevVideo && <button className="icon-save-button player-video-previous" type="button" onClick={onPreviousVideo} aria-label="Vídeo anterior" title="Vídeo anterior (B)"><SkipBack aria-hidden="true" size={18} /></button>}
-        <button className="icon-save-button player-repetition-previous" type="button" onClick={onPreviousRepetition} disabled={!canGoBackRepetition} aria-label="Voltar repetição" title="Voltar repetição"><StepBack aria-hidden="true" size={18} /></button>
-        <button className="icon-save-button player-repetition-next" type="button" onClick={onNextRepetition} disabled={!canSkipRepetition} aria-label="Pular repetição" title="Pular repetição"><SkipForward aria-hidden="true" size={18} /></button>
-        {hasNextVideo && <button className="icon-save-button player-video-next" type="button" onClick={onNextVideo} aria-label="Próximo vídeo" title="Próximo vídeo (N)"><StepForward aria-hidden="true" size={18} /></button>}
+        {hasPrevVideo && <IconButton className="player-video-previous" icon={SkipBack} label="Vídeo anterior" title="Vídeo anterior (B)" onClick={onPreviousVideo} />}
+        <IconButton className="player-repetition-previous" icon={StepBack} label="Voltar repetição" onClick={onPreviousRepetition} disabled={!canGoBackRepetition} />
+        <IconButton className="player-repetition-next" icon={SkipForward} label="Pular repetição" onClick={onNextRepetition} disabled={!canSkipRepetition} />
+        {hasNextVideo && <IconButton className="player-video-next" icon={StepForward} label="Próximo vídeo" title="Próximo vídeo (N)" onClick={onNextVideo} />}
       </div>
       {activeVideo && !error && <div className="control-group seek-group control-timeline"><label className="seek-control" htmlFor="seek"><span className="seek-time">{duration ? formatTime(played * duration) : <span className="cosmic-skeleton seek-time-skeleton" aria-label="Carregando tempo atual" />}</span><input className="celestial-seek" id="seek" type="range" min={0} max={0.999999} step="any" value={duration ? played : 0} disabled={!duration} aria-busy={!duration} style={{ "--seek-played": `${played * 100}%`, "--seek-buffered": `${bufferedProgress}%` } as CSSProperties} onMouseDown={onSeekSliderDown} onTouchStart={onSeekSliderDown} onChange={(event) => onSeekSliderChange(Number(event.target.value))} onMouseUp={(event) => onSeekSliderUp(Number(event.currentTarget.value))} onTouchEnd={(event) => onSeekSliderUp(Number(event.currentTarget.value))} /><span className="seek-time">{duration ? formatTime(duration) : <span className="cosmic-skeleton seek-time-skeleton" aria-label="Carregando duração" />}</span></label></div>}
     </div>}
@@ -387,9 +377,9 @@ export function ReplayPlayerSurface({
     <label className="player-volume-control"><button className="icon-save-button" type="button" onClick={onToggleMute} aria-label={volume === 0 ? "Ativar som" : "Silenciar"} title={volume === 0 ? "Ativar som (M)" : "Silenciar (M)"}>{volume === 0 ? <VolumeX aria-hidden="true" size={18} /> : <Volume2 aria-hidden="true" size={18} />}</button><input className="volume-slider celestial-volume" type="range" min="0" max="1" step="0.05" value={volume} style={{ "--volume-level": `${volume * 100}%` } as CSSProperties} onChange={(event) => onSetVolume(Number(event.target.value))} aria-label="Volume" /></label>
       <span className="player-preferences-divider" aria-hidden="true" />
       <div className="player-secondary-controls">
-        <div className="player-speed-control" role="toolbar" aria-label="Velocidade">{[1, 1.5, 2].map((rate) => <button key={rate} className={playbackRate === rate ? "mode-button is-selected" : "mode-button"} type="button" aria-label={`Velocidade ${rate}x`} aria-pressed={playbackRate === rate} onClick={() => onSetPlaybackRate(rate)}>{rate}x</button>)}</div>
+        <PlaybackRateControl onChange={onSetPlaybackRate} value={playbackRate} variant="live" />
         <span className="player-preferences-divider" aria-hidden="true" />
-        <div className="player-display-control" role="toolbar" aria-label="Exibição">{displayedVideo && canEnablePIP(displayedVideo.src) && <button className="icon-save-button" type="button" onClick={onTogglePip} aria-label="Picture-in-picture" title="Picture-in-picture" aria-pressed={pip}><PictureInPicture2 aria-hidden="true" size={18} /></button>}<button className="icon-save-button" type="button" onClick={onFullscreen} aria-label="Tela cheia" title="Tela cheia"><Maximize aria-hidden="true" size={18} /></button></div>
+        <div className="player-display-control" role="toolbar" aria-label="Exibição">{displayedVideo && canEnablePIP(displayedVideo.src) && <IconButton icon={PictureInPicture2} label="Picture-in-picture" onClick={onTogglePip} aria-pressed={pip} />}<IconButton icon={Maximize} label="Tela cheia" onClick={onFullscreen} /></div>
       </div>
       <details className="player-more-menu">
         <summary aria-label="Mais opções" title="Mais opções"><MoreHorizontal aria-hidden="true" size={18} /></summary>
@@ -397,23 +387,23 @@ export function ReplayPlayerSurface({
       </details>
     </div>}
     {isClientMounted && activeVideo && !error && createPortal(<div className="mobile-session-controls" role="toolbar" aria-label="Controles principais de reprodução">
-      <button className="icon-save-button" type="button" onClick={onPreviousRepetition} disabled={!canGoBackRepetition} aria-label="Voltar repetição" title="Voltar repetição"><StepBack aria-hidden="true" size={21} /></button>
-      <button className="pause-button" type="button" onClick={onTogglePlay} aria-label={isPlaying ? hasPlaybackStarted ? "Pausar" : "Iniciando" : "Continuar"} title={isPlaying ? hasPlaybackStarted ? "Pausar" : "Iniciando" : "Continuar"}>{isPlaying && hasPlaybackStarted ? <Pause aria-hidden="true" size={21} /> : <Play aria-hidden="true" size={21} />}</button>
-      <button className="icon-save-button" type="button" onClick={onNextRepetition} disabled={!canSkipRepetition} aria-label="Pular repetição" title="Pular repetição"><SkipForward aria-hidden="true" size={21} /></button>
+      <IconButton icon={StepBack} label="Voltar repetição" size={20} onClick={onPreviousRepetition} disabled={!canGoBackRepetition} />
+      <button className="pause-button" type="button" onClick={onTogglePlay} aria-label={isPlaying ? hasPlaybackStarted ? "Pausar" : "Iniciando" : "Continuar"} title={isPlaying ? hasPlaybackStarted ? "Pausar" : "Iniciando" : "Continuar"}>{isPlaying && hasPlaybackStarted ? <Pause aria-hidden="true" size={20} /> : <Play aria-hidden="true" size={20} />}</button>
+      <IconButton icon={SkipForward} label="Pular repetição" size={20} onClick={onNextRepetition} disabled={!canSkipRepetition} />
       <div className="mobile-volume-control" ref={mobileVolumeControlRef}>
-        <button className="icon-save-button" type="button" onClick={() => setIsMobileVolumeOpen((value) => !value)} aria-expanded={isMobileVolumeOpen} aria-label={volume === 0 ? "Abrir controle de volume, som desativado" : "Abrir controle de volume"} title="Volume">{volume === 0 ? <VolumeX aria-hidden="true" size={21} /> : <Volume2 aria-hidden="true" size={21} />}</button>
+        <button className="icon-save-button" type="button" onClick={() => setIsMobileVolumeOpen((value) => !value)} aria-expanded={isMobileVolumeOpen} aria-label={volume === 0 ? "Abrir controle de volume, som desativado" : "Abrir controle de volume"} title="Volume">{volume === 0 ? <VolumeX aria-hidden="true" size={20} /> : <Volume2 aria-hidden="true" size={20} />}</button>
         {isMobileVolumeOpen && <div className="mobile-volume-popover" role="group" aria-label="Volume"><label className="sr-only" htmlFor="mobile-volume">Volume</label><input className="celestial-volume" id="mobile-volume" type="range" min="0" max="1" step="0.05" value={volume} style={{ "--volume-level": `${volume * 100}%` } as CSSProperties} onChange={(event) => onSetVolume(Number(event.target.value))} /></div>}
       </div>
-      <button className="icon-save-button" type="button" onClick={() => setIsMobileOptionsOpen(true)} aria-haspopup="dialog" aria-label="Mais opções" title="Mais opções"><MoreHorizontal aria-hidden="true" size={21} /></button>
+      <IconButton icon={MoreHorizontal} label="Mais opções" size={20} onClick={() => setIsMobileOptionsOpen(true)} aria-haspopup="dialog" />
     </div>, document.body)}
     <dialog ref={mobileOptionsDialogRef} className="player-mobile-sheet" aria-labelledby="mobile-options-title" onCancel={() => setIsMobileOptionsOpen(false)} onClick={(event) => { if (event.target === event.currentTarget) setIsMobileOptionsOpen(false); }}>
       <div className="player-mobile-sheet-content">
-        <div className="player-mobile-sheet-heading"><div><span>Preferências</span><h2 id="mobile-options-title">Mais opções</h2></div><button className="icon-save-button" type="button" onClick={() => setIsMobileOptionsOpen(false)} aria-label="Fechar opções"><X aria-hidden="true" size={18} /></button></div>
+        <div className="player-mobile-sheet-heading"><div><span>Preferências</span><h2 id="mobile-options-title">Mais opções</h2></div><IconButton icon={X} label="Fechar opções" onClick={() => setIsMobileOptionsOpen(false)} /></div>
         {renderMoreOptions()}
       </div>
     </dialog>
     {playbackNotice && <p className="field-help playback-notice" role="status">{playbackNotice}</p>}
     <details className="playback-settings"><summary><span>Preferências do player</span></summary><label><input type="checkbox" checked={rememberMediaPreferences} onChange={(event) => onSetRememberMediaPreferences(event.target.checked)} />Lembrar volume e velocidade</label></details>
-    {activeVideo && <details className="keyboard-help"><summary title="Ver atalhos de teclado"><Keyboard aria-hidden="true" size={14} />Atalhos</summary><p>Espaço pausa · M silencia · ↑ ↓ volume · J/L avança ou volta 10 s · N/B muda de vídeo</p></details>}
+    {activeVideo && <details className="keyboard-help"><summary title="Ver atalhos de teclado"><Keyboard aria-hidden="true" size={14} />Atalhos</summary><ShortcutList /></details>}
   </div>;
 }

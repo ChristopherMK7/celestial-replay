@@ -4,7 +4,7 @@ import Image from "next/image";
 
 import { AuthDialogProvider } from "@/components/auth-dialog";
 import { PersistentPlaybackShell } from "@/components/persistent-playback-shell";
-import { StarfieldCanvas } from "@/components/starfield-canvas";
+
 import "@/styles/globals.css";
 
 const siteUrl = new URL(process.env.NEXT_PUBLIC_APP_URL ?? process.env.APP_ORIGIN ?? "https://celestial-replay.vercel.app");
@@ -67,7 +67,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <div className="universe-backdrop" aria-hidden="true">
           <Image alt="" fill priority sizes="100vw" src="/bg.jpg" />
         </div>
-        <StarfieldCanvas />
         <AuthDialogProvider><main id="main-content"><PersistentPlaybackShell>{children}</PersistentPlaybackShell></main></AuthDialogProvider>
       </body>
     </html>

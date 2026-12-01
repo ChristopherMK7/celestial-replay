@@ -85,7 +85,7 @@ export function AuthForm({ mode: initialMode, variant = "page", onSuccess }: Aut
 
   return <section className={`auth-surface auth-surface-${variant}`} aria-labelledby="auth-title">
     {variant === "page" && <a className="auth-back" href="/"><ArrowLeft aria-hidden="true" size={16} />Voltar ao player</a>}
-    <div className="auth-heading"><span className="auth-orbit"><Orbit aria-hidden="true" size={22} /></span><div><h1 id="auth-title">{isSignUp ? "Seu espaço celestial" : "Que bom ver você"}</h1><p>{isSignUp ? "Crie sua conta para guardar playlists e sessões concluídas." : "Entre para continuar de onde parou."}</p></div></div>
+    <div className="auth-heading"><span className="auth-orbit"><Orbit aria-hidden="true" size={20} /></span><div><h1 id="auth-title">{isSignUp ? "Criar conta" : "Entrar"}</h1><p>{isSignUp ? "Crie sua conta para guardar playlists e sessões concluídas." : "Entre para continuar de onde parou."}</p></div></div>
     <form className="auth-form" onSubmit={submit}>
       {isSignUp && <label>Nome<span className="auth-input"><UserRound aria-hidden="true" size={16} /><input value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" required /></span></label>}
       <label>E-mail<span className="auth-input"><Mail aria-hidden="true" size={16} /><input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required /></span></label>

@@ -4,6 +4,7 @@ import { ArrowLeft, ChevronDown, ChevronUp, Copy, GripVertical, Plus, Save, Shar
 import { useState } from "react";
 
 import { AudioUploadButton } from "@/components/audio-upload-button";
+import { PlaylistInputModeToggle } from "@/components/playlist-input-mode-toggle";
 import type { DraftItem, Playlist, PlaylistInputMode } from "@/components/playlists/types";
 import type { AudioFile } from "@/hooks/use-audio-library";
 import type { PlaylistVerificationItem } from "@/lib/playlist-verification";
@@ -40,7 +41,7 @@ export function PlaylistEditor(props: PlaylistEditorProps) {
     <section aria-labelledby="editor-title" className="library-editor">
       <header className="library-editor-heading">
         <div><button className="editor-back" onClick={onBack} type="button"><ArrowLeft aria-hidden="true" size={16} />Suas playlists</button><h2 id="editor-title">{selected ? "Editar playlist" : "Nova playlist"}</h2><p>{selected ? "As mudanças substituem a versão salva." : "Adicione um ou mais vídeos para criar sua fila."}</p></div>
-        {selected && <div className="library-editor-actions"><button aria-label={`Compartilhar ${selected.name}`} className="icon-save-button" onClick={onShare} type="button"><Share2 aria-hidden="true" size={17} /></button><button aria-label={`Apagar ${selected.name}`} className="icon-danger" onClick={onDelete} type="button"><Trash2 aria-hidden="true" size={17} /></button></div>}
+        {selected && <div className="library-editor-actions"><button aria-label={`Compartilhar ${selected.name}`} className="icon-save-button" onClick={onShare} type="button"><Share2 aria-hidden="true" size={16} /></button><button aria-label={`Apagar ${selected.name}`} className="icon-danger" onClick={onDelete} type="button"><Trash2 aria-hidden="true" size={16} /></button></div>}
       </header>
 
       <label htmlFor="library-playlist-name">Nome da playlist</label>
@@ -64,7 +65,7 @@ export function PlaylistEditor(props: PlaylistEditorProps) {
       )}
 
       <button className="primary-button" disabled={!isValid || isSaving} onClick={onSave} type="button">
-        <Save aria-hidden="true" size={17} />{isSaving ? "Salvando…" : selected ? "Salvar alterações" : "Criar playlist"}
+        <Save aria-hidden="true" size={16} />{isSaving ? "Salvando…" : selected ? "Salvar alterações" : "Criar playlist"}
       </button>
     </section>
   );
@@ -72,10 +73,7 @@ export function PlaylistEditor(props: PlaylistEditorProps) {
 
 function PlaylistInputModePicker({ inputMode, onChange }: { inputMode: PlaylistInputMode; onChange: (mode: PlaylistInputMode) => void }) {
   return (
-    <div aria-label="Forma de montar a playlist" className="playlist-input-mode" role="tablist">
-      <button aria-selected={inputMode === "simple"} className={inputMode === "simple" ? "mode-button is-selected" : "mode-button"} onClick={() => onChange("simple")} role="tab" type="button">Colar lista</button>
-      <button aria-selected={inputMode === "advanced"} className={inputMode === "advanced" ? "mode-button is-selected" : "mode-button"} onClick={() => onChange("advanced")} role="tab" type="button">Editar por campos</button>
-    </div>
+    <PlaylistInputModeToggle onChange={onChange} value={inputMode} />
   );
 }
 
@@ -98,7 +96,7 @@ function AdvancedPlaylistInput({ items, onAddItem, onAddUploadedItem, onDuplicat
         {items.map((item, index) => <PlaylistItemEditor item={item} index={index} key={item.id} onDuplicate={onDuplicateItem} onMove={onMoveItem} onRemove={onRemoveItem} onReorder={onReorderItems} onUpdate={onUpdateItem} total={items.length} verification={verificationResults.find((result) => result.source === item.url) ?? null} />)}
       </div>
       <div className="playlist-editor-actions">
-        <button className="add-row" onClick={onAddItem} type="button"><Plus aria-hidden="true" size={17} />Adicionar vídeo</button>
+        <button className="add-row" onClick={onAddItem} type="button"><Plus aria-hidden="true" size={16} />Adicionar vídeo</button>
         <AudioUploadButton onUploaded={(url, displayName) => onAddUploadedItem({ url, pathname: "", size: 0, uploadedAt: new Date().toISOString(), displayName })} />
       </div>
     </>
@@ -135,10 +133,10 @@ function PlaylistItemEditor({ index, item, onDuplicate, onMove, onRemove, onReor
       <label className="sr-only" htmlFor={`library-repetitions-${item.id}`}>Repetições do vídeo {index + 1}</label>
       <input id={`library-repetitions-${item.id}`} min="1" onChange={(event) => onUpdate(item.id, "repetitions", event.target.value)} step="1" type="number" value={item.repetitions} />
       <div className="row-actions">
-        <button aria-label={`Mover vídeo ${index + 1} para cima`} disabled={index === 0} onClick={() => onMove(item.id, -1)} type="button"><ChevronUp aria-hidden="true" size={15} /></button>
-        <button aria-label={`Mover vídeo ${index + 1} para baixo`} disabled={index === total - 1} onClick={() => onMove(item.id, 1)} type="button"><ChevronDown aria-hidden="true" size={15} /></button>
-        <button aria-label={`Duplicar vídeo ${index + 1}`} onClick={() => onDuplicate(item)} type="button"><Copy aria-hidden="true" size={15} /></button>
-        {total > 1 && <button aria-label={`Remover vídeo ${index + 1}`} className="remove-row" onClick={() => onRemove(item.id)} type="button"><Trash2 aria-hidden="true" size={17} /></button>}
+        <button aria-label={`Mover vídeo ${index + 1} para cima`} disabled={index === 0} onClick={() => onMove(item.id, -1)} type="button"><ChevronUp aria-hidden="true" size={16} /></button>
+        <button aria-label={`Mover vídeo ${index + 1} para baixo`} disabled={index === total - 1} onClick={() => onMove(item.id, 1)} type="button"><ChevronDown aria-hidden="true" size={16} /></button>
+        <button aria-label={`Duplicar vídeo ${index + 1}`} onClick={() => onDuplicate(item)} type="button"><Copy aria-hidden="true" size={16} /></button>
+        {total > 1 && <button aria-label={`Remover vídeo ${index + 1}`} className="remove-row" onClick={() => onRemove(item.id)} type="button"><Trash2 aria-hidden="true" size={16} /></button>}
       </div>
     </div>
   );

@@ -2,30 +2,17 @@
 
 import { useEffect } from "react";
 
-export default function Error({
-  error,
-  reset,
-}: {
-  error: Error;
-  reset: () => void;
-}) {
+export default function Error({ error, reset }: { error: Error; reset: () => void }) {
   useEffect(() => {
-    // Log the error to an error reporting service
     /* eslint-disable no-console */
     console.error(error);
   }, [error]);
 
   return (
-    <div>
-      <h2>Something went wrong!</h2>
-      <button
-        onClick={
-          // Attempt to recover by trying to re-render the segment
-          () => reset()
-        }
-      >
-        Try again
-      </button>
-    </div>
+    <section className="confirm-dialog app-error" role="alert" aria-labelledby="app-error-title">
+      <h2 id="app-error-title">Algo deu errado</h2>
+      <p>Esta parte da página não carregou. Tente de novo.</p>
+      <div><button className="secondary-button" onClick={() => reset()} type="button">Tentar novamente</button></div>
+    </section>
   );
 }
