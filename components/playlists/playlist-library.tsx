@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { CircleAlert, Clock, Copy, Globe, Heart, ListFilter, ListMusic, ListVideo, LoaderCircle, Pencil, Play, Plus, Repeat, ScanSearch, Search, ShieldCheck, Link2 } from "lucide-react";
 
+import { PlaylistCover } from "@/components/playlists/playlist-cover";
 import type { Playlist } from "@/components/playlists/types";
 import { sourceDomain } from "@/lib/playlist-draft";
-import { youtubeIdFromSource, type PlaylistVerificationItem } from "@/lib/playlist-verification";
+import type { PlaylistVerificationItem } from "@/lib/playlist-verification";
 import { pluralize } from "@/lib/pluralize";
 
 type PlaylistLibraryProps = {
@@ -52,12 +53,10 @@ export function PlaylistLibrary({ availableDomains, domainFilter, filteredPlayli
             <ul>
               {filteredPlaylists.map((playlist) => {
                 const verification = playlistVerification(playlist, verificationByPlaylist[playlist.id]);
-                const repetitions = playlist.items.reduce((total, item) => total + item.repetitions, 0);
-                const coverId = playlist.items.map((item) => youtubeIdFromSource(item.url)).find(Boolean);
-                return (
+                const repetitions = playlist.items.reduce((total, item) => total + item.repetitions, 0);                return (
                   <li className={playlist.id === selectedId ? "library-playlist is-selected" : "library-playlist"} key={playlist.id}>
                     <Link aria-label={`Reproduzir ${playlist.name}`} className="library-play" href={`/?playlistId=${playlist.id}&autoplay=1`} title="Reproduzir playlist">
-                      {coverId ? <img alt="" decoding="async" loading="lazy" src={`https://i.ytimg.com/vi/${coverId}/mqdefault.jpg`} /> : <ListMusic aria-hidden="true" className="library-cover-empty" size={20} />}
+                      <PlaylistCover items={playlist.items} />
                       <span className="library-play-icon"><Play aria-hidden="true" fill="currentColor" size={14} /></span>
                     </Link>
                     <button aria-label={`Editar ${playlist.name}`} className="library-main" onClick={() => onEdit(playlist)} title="Editar playlist" type="button">

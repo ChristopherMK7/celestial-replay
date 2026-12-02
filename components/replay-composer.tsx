@@ -6,6 +6,7 @@ import { CheckCircle2, CircleAlert, CircleHelp, Download, ListPlus, LoaderCircle
 import { AudioUploadButton } from "@/components/audio-upload-button";
 import { PlaybackRateControl } from "@/components/playback-rate-control";
 import { PlaylistInputModeToggle } from "@/components/playlist-input-mode-toggle";
+import { PlaylistCover } from "@/components/playlists/playlist-cover";
 import type { PlaylistInputMode } from "@/components/playlists/types";
 import { canPlaySrc } from "@/components/react-player-client";
 import { SegmentedControl } from "@/components/segmented-control";
@@ -195,7 +196,14 @@ export function ReplayComposer({
       {savedPlaylistsError && <p className="field-error" role="alert">{savedPlaylistsError} <button className="saved-playlists-retry" onClick={onRetrySavedPlaylists} type="button">Tentar novamente</button></p>}
       {savedPlaylists.length > 0 && <section className="saved-playlists" aria-labelledby="saved-playlists-title">
         <h3 id="saved-playlists-title">Minhas playlists</h3>
-        <div>{savedPlaylists.map((playlist) => <button className="saved-playlist" type="button" key={playlist.id} onClick={() => onLoadSavedPlaylist(playlist)}><span className="saved-playlist-name">{playlist.name}</span><span className="saved-playlist-count">{playlist.items.length} {pluralize(playlist.items.length, "vídeo", "vídeos")}</span></button>)}</div>
+        <div>{savedPlaylists.map((playlist) => {
+          const repetitions = playlist.items.reduce((total, item) => total + item.repetitions, 0);
+          return <button className="saved-playlist" type="button" key={playlist.id} onClick={() => onLoadSavedPlaylist(playlist)}>
+            <span className="saved-playlist-cover"><PlaylistCover items={playlist.items} /></span>
+            <span className="saved-playlist-text"><span className="saved-playlist-name">{playlist.name}</span><span className="saved-playlist-count">{playlist.items.length} {pluralize(playlist.items.length, "vídeo", "vídeos")}, {repetitions} {pluralize(repetitions, "repetição", "repetições")}</span></span>
+            <span className="saved-playlist-load">Carregar</span>
+          </button>;
+        })}</div>
       </section>}
       {playlistInputMode === "simple" ? <div className="simple-playlist-input">
         <label htmlFor="simple-playlist">Vídeos e repetições</label>
