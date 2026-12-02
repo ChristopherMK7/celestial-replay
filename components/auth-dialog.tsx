@@ -44,7 +44,7 @@ export function AuthDialogProvider({ children }: { children: ReactNode }) {
     <AuthDialogContext.Provider value={{ openSignIn: () => open("sign-in"), openSignUp: () => open("sign-up") }}>
       {children}
       <dialog className="auth-dialog" ref={dialogRef} aria-labelledby="auth-title" onClose={handleClose}>
-        <button className="auth-dialog-close" type="button" onClick={close} aria-label="Fechar autenticação"><X aria-hidden="true" size={18} /></button>
+        <button className="auth-dialog-close" type="button" onClick={close} aria-label="Fechar autenticação" title="Fechar"><X aria-hidden="true" size={20} strokeWidth={2.25} /></button>
         <AuthForm key={mode} mode={mode} variant="dialog" onSuccess={close} />
       </dialog>
     </AuthDialogContext.Provider>

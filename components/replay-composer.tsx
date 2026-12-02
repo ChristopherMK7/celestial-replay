@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { CheckCircle2, CircleAlert, CircleHelp, Download, ListPlus, LoaderCircle, Pencil, Play, Plus, ScanSearch, Save, Settings2, Trash2 } from "lucide-react";
 
@@ -195,10 +196,10 @@ export function ReplayComposer({
       {isLoadingSavedPlaylists && <p className="field-help" role="status">Carregando suas playlists…</p>}
       {savedPlaylistsError && <p className="field-error" role="alert">{savedPlaylistsError} <button className="saved-playlists-retry" onClick={onRetrySavedPlaylists} type="button">Tentar novamente</button></p>}
       {savedPlaylists.length > 0 && <section className="saved-playlists" aria-labelledby="saved-playlists-title">
-        <h3 id="saved-playlists-title">Minhas playlists</h3>
-        <div>{savedPlaylists.map((playlist) => {
+        <div className="saved-playlists-heading"><h3 id="saved-playlists-title">Minhas playlists</h3>{savedPlaylists.length > 4 && <Link href="/playlists">Ver todas</Link>}</div>
+        <div className="saved-playlists-grid">{savedPlaylists.slice(0, 4).map((playlist) => {
           const repetitions = playlist.items.reduce((total, item) => total + item.repetitions, 0);
-          return <button className="saved-playlist" type="button" key={playlist.id} onClick={() => onLoadSavedPlaylist(playlist)}>
+          return <button className="saved-playlist" type="button" key={playlist.id} onClick={() => onLoadSavedPlaylist(playlist)} title={playlist.name}>
             <span className="saved-playlist-cover"><PlaylistCover items={playlist.items} /></span>
             <span className="saved-playlist-text"><span className="saved-playlist-name">{playlist.name}</span><span className="saved-playlist-count">{playlist.items.length} {pluralize(playlist.items.length, "vídeo", "vídeos")}, {repetitions} {pluralize(repetitions, "repetição", "repetições")}</span></span>
             <span className="saved-playlist-load">Carregar</span>
