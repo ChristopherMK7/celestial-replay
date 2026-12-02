@@ -890,12 +890,16 @@ li button { display: grid; width: 38px; height: 38px; place-items: center; borde
 .library-count { margin: 0; color: var(--muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
 .new-playlist { padding: 0 .875rem; }
 .library-list ul { display: grid; margin: 0; padding: 0; list-style: none; border-top: 1px solid rgb(var(--sky-rgb) / .1); }
-.library-playlist { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto; align-items: center; gap: .75rem; padding: .75rem .5rem; border-bottom: 1px solid rgb(var(--sky-rgb) / .1); transition: background-color 160ms ease; }
+.library-playlist { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto auto; align-items: center; gap: .75rem; padding: .75rem .5rem; border-bottom: 1px solid rgb(var(--sky-rgb) / .1); transition: background-color 160ms ease; }
 .library-playlist:hover { background: rgb(var(--sky-rgb) / .045); }
 .library-playlist.is-selected { background: rgb(var(--active-rgb) / .08); }
-.library-play { display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid rgb(var(--active-rgb) / .35); border-radius: 50%; color: var(--ink); background: rgb(var(--active-rgb) / .14); transition: background-color 160ms ease, border-color 160ms ease; }
-.library-play:hover { border-color: rgb(var(--active-rgb) / .55); background: rgb(var(--active-rgb) / .26); }
-.library-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title icon" "meta icon"; align-items: center; gap: .25rem .75rem; min-width: 0; padding: .25rem .5rem; border: 0; border-radius: var(--r-control); color: inherit; background: transparent; text-align: left; transition: background-color 160ms ease; }
+.library-play { position: relative; display: grid; width: 96px; aspect-ratio: 16 / 9; overflow: hidden; place-items: center; border: 1px solid rgb(var(--sky-rgb) / .16); border-radius: var(--r-control); color: var(--muted); background: rgb(var(--indigo-rgb)); }
+.library-play img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.library-play-icon { position: relative; display: grid; width: 28px; height: 28px; place-items: center; border-radius: 50%; color: var(--ink); background: rgb(var(--void-rgb) / .6); transition: background-color 160ms ease, transform 160ms ease; }
+.library-cover-empty { position: absolute; inset: 0; margin: auto; opacity: .5; }
+.library-play:hover { border-color: rgb(var(--active-rgb) / .55); }
+.library-play:hover .library-play-icon { background: rgb(var(--active-rgb) / .55); transform: scale(1.08); }
+.library-main { display: grid; width: auto; height: auto; justify-items: start; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title icon" "meta icon"; align-items: center; gap: .25rem .75rem; min-width: 0; padding: .25rem .5rem; border: 0; border-radius: var(--r-control); color: inherit; background: transparent; text-align: left; transition: background-color 160ms ease; }
 .library-main:hover { background: rgb(var(--sky-rgb) / .07); }
 .library-title { display: flex; grid-area: title; align-items: center; gap: .5rem; min-width: 0; }
 .library-title strong { overflow: hidden; font-size: 1rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
@@ -913,9 +917,10 @@ li button { display: grid; width: 38px; height: 38px; place-items: center; borde
 .library-actions button:hover:not(:disabled) { color: var(--ink); background: rgb(var(--slate-rgb) / .12); }
 .library-actions button:disabled { opacity: .5; }
 .library-actions .library-favorite.is-active { color: rgb(var(--rose-rgb)); }
-@media (prefers-reduced-motion: reduce) { .library-verification.is-checking svg { animation: none; } .library-playlist, .library-play, .library-main, .library-actions button { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .library-verification.is-checking svg { animation: none; } .library-playlist, .library-play-icon, .library-main, .library-actions button { transition: none; } }
 @media (max-width: 760px) {
-  .library-playlist { grid-template-columns: 40px minmax(0, 1fr); align-items: start; gap: .5rem .75rem; }
+  .library-playlist { grid-template-columns: 72px minmax(0, 1fr); align-items: start; gap: .5rem .75rem; }
+  .library-play { width: 72px; }
   .library-verification { grid-column: 2; justify-self: start; }
   .library-actions { grid-column: 2; margin-left: .25rem; }
   .library-actions button { width: 40px; height: 40px; }
