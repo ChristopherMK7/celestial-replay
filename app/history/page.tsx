@@ -12,6 +12,7 @@ export const metadata: Metadata = {
   title: "Histórico",
   description: "Revise sessões concluídas e repita vídeos com a mesma contagem.",
   alternates: { canonical: "/history" },
+  robots: { index: false, follow: false },
 };
 
 type HistoryPageProps = { searchParams: Promise<HistoryFiltersValue> };

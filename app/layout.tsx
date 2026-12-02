@@ -9,10 +9,11 @@ import "@/styles/globals.css";
 
 const siteUrl = new URL(process.env.NEXT_PUBLIC_APP_URL ?? process.env.APP_ORIGIN ?? "https://celestial-replay.vercel.app");
 const siteDescription = "Repita vídeos, monte playlists com contagens por item e retome sessões no seu próprio ritmo.";
+const siteTitle = "Celestial Replay: repita vídeos e playlists no seu ritmo";
 const socialImage = {
   url: "/og-image.jpg",
-  width: 1200,
-  height: 630,
+  width: 1731,
+  height: 909,
   alt: "Celestial Replay - player de repetição de vídeos",
 };
 
@@ -22,16 +23,13 @@ export const metadata: Metadata = {
   metadataBase: siteUrl,
   applicationName: "Celestial Replay",
   title: {
-    default: "Celestial Replay",
+    default: siteTitle,
     template: "%s | Celestial Replay",
   },
   description: siteDescription,
   keywords: ["repetir vídeo", "playlist com repetições", "video looper", "YouTube repeat", "Celestial Replay"],
-  alternates: {
-    canonical: "/",
-  },
   openGraph: {
-    title: "Celestial Replay",
+    title: siteTitle,
     description: siteDescription,
     url: "/",
     siteName: "Celestial Replay",
@@ -41,14 +39,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Celestial Replay",
+    title: siteTitle,
     description: siteDescription,
     images: [socialImage],
-  },
-  icons: {
-    icon: "/favicon.ico",
-    shortcut: "/favicon.ico",
-    apple: "/logo.png",
   },
   robots: {
     index: true,
@@ -56,7 +49,7 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport: Viewport = { themeColor: "#080b1b", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#080b1b", colorScheme: "dark", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

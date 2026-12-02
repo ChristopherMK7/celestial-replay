@@ -12,6 +12,7 @@ export const metadata: Metadata = {
   title: "Suas playlists",
   description: "Salve, reproduza e organize playlists com repetições por vídeo.",
   alternates: { canonical: "/playlists" },
+  robots: { index: false, follow: false },
 };
 
 export default async function PlaylistsPage() {
