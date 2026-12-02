@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CircleAlert, Copy, Heart, ListFilter, ListMusic, LoaderCircle, Pencil, Play, Plus, ScanSearch, Search, ShieldCheck } from "lucide-react";
+import { CircleAlert, Clock, Copy, Globe, Heart, ListFilter, ListMusic, ListVideo, LoaderCircle, Pencil, Play, Plus, Repeat, ScanSearch, Search, ShieldCheck, Link2 } from "lucide-react";
 
 import type { Playlist } from "@/components/playlists/types";
 import { sourceDomain } from "@/lib/playlist-draft";
@@ -28,12 +28,17 @@ type PlaylistLibraryProps = {
   verifyingPlaylistId: string | null;
 };
 
+const dateFormat = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short" });
+
 export function PlaylistLibrary({ availableDomains, domainFilter, filteredPlaylists, onCreate, onDuplicate, onEdit, onSearchChange, onDomainChange, onSortChange, onToggleFavorite, onVerify, playlists, search, selectedId, sort, verificationByPlaylist, verifyingPlaylistId }: PlaylistLibraryProps) {
   return (
     <aside aria-label="Playlists salvas" className="library-list">
-      <button className="new-playlist" onClick={onCreate} type="button"><Plus aria-hidden="true" size={16} />Nova playlist</button>
       {playlists.length === 0 ? <EmptyLibrary onCreate={onCreate} /> : (
         <>
+          <div className="library-toolbar">
+            <p aria-live="polite" className="library-count">{filteredPlaylists.length === playlists.length ? `${playlists.length} ${pluralize(playlists.length, "playlist", "playlists")}` : `${filteredPlaylists.length} de ${playlists.length}`}</p>
+            <button className="new-playlist" onClick={onCreate} type="button"><Plus aria-hidden="true" size={16} />Nova playlist</button>
+          </div>
           <LibraryFilters
             availableDomains={availableDomains}
             domainFilter={domainFilter}
@@ -45,26 +50,31 @@ export function PlaylistLibrary({ availableDomains, domainFilter, filteredPlayli
           />
           {filteredPlaylists.length === 0 ? <p className="library-no-results">Nenhuma playlist encontrada.</p> : (
             <ul>
-              {filteredPlaylists.map((playlist) => (
-                <li key={playlist.id}>
-                  <div className={playlist.id === selectedId ? "library-playlist is-selected" : "library-playlist"}>
-                    {(() => {
-                      const verification = playlistVerification(playlist, verificationByPlaylist[playlist.id]);
-                      const isVerifying = verifyingPlaylistId === playlist.id;
-                      return <>
-                    <button onClick={() => onEdit(playlist)} type="button">
-                      <span><strong>{playlist.name}</strong><small>{playlistSummary(playlist)}</small><small className="library-playlist-domain">{playlistDomains(playlist)} · {playlistUpdatedAt(playlist.updatedAt)}</small><VerificationSummary verification={verification} /></span>
-                      <Pencil aria-hidden="true" size={16} />
+              {filteredPlaylists.map((playlist) => {
+                const verification = playlistVerification(playlist, verificationByPlaylist[playlist.id]);
+                const repetitions = playlist.items.reduce((total, item) => total + item.repetitions, 0);
+                return (
+                  <li className={playlist.id === selectedId ? "library-playlist is-selected" : "library-playlist"} key={playlist.id}>
+                    <Link aria-label={`Reproduzir ${playlist.name}`} className="library-play" href={`/?playlistId=${playlist.id}&autoplay=1`} title="Reproduzir playlist"><Play aria-hidden="true" fill="currentColor" size={16} /></Link>
+                    <button aria-label={`Editar ${playlist.name}`} className="library-main" onClick={() => onEdit(playlist)} title="Editar playlist" type="button">
+                      <span className="library-title"><strong>{playlist.name}</strong>{playlist.isPublic && <span className="library-badge"><Link2 aria-hidden="true" size={12} />Compartilhada</span>}</span>
+                      <span className="library-meta">
+                        <span><ListVideo aria-hidden="true" size={14} />{playlist.items.length} {pluralize(playlist.items.length, "vídeo", "vídeos")}</span>
+                        <span><Repeat aria-hidden="true" size={14} />{repetitions} {pluralize(repetitions, "repetição", "repetições")}</span>
+                        <span><Globe aria-hidden="true" size={14} />{playlistDomains(playlist)}</span>
+                        <span><Clock aria-hidden="true" size={14} />{dateFormat.format(new Date(playlist.updatedAt))}</span>
+                      </span>
+                      <Pencil aria-hidden="true" className="library-main-icon" size={16} />
                     </button>
-                    <button aria-label={`Verificar vídeos de ${playlist.name}`} className="library-verify" disabled={isVerifying} onClick={() => onVerify(playlist)} title="Verificar vídeos" type="button"><ScanSearch aria-hidden="true" size={16} /></button>
-                    <Link aria-label={`Reproduzir ${playlist.name}`} className="library-play" href={`/?playlistId=${playlist.id}&autoplay=1`} title="Reproduzir playlist"><Play aria-hidden="true" size={16} /></Link>
-                    <button aria-label={playlist.isFavorite ? `Remover ${playlist.name} dos favoritos` : `Favoritar ${playlist.name}`} aria-pressed={playlist.isFavorite} className={playlist.isFavorite ? "library-favorite is-active" : "library-favorite"} onClick={() => onToggleFavorite(playlist)} title={playlist.isFavorite ? "Remover dos favoritos" : "Favoritar"} type="button"><Heart aria-hidden="true" size={16} /></button>
-                    <button aria-label={`Duplicar ${playlist.name}`} className="library-duplicate" onClick={() => onDuplicate(playlist)} title="Duplicar playlist" type="button"><Copy aria-hidden="true" size={16} /></button>
-                      </>;
-                    })()}
-                  </div>
-                </li>
-              ))}
+                    <VerificationSummary verification={verification} />
+                    <div className="library-actions">
+                      <button aria-label={`Verificar vídeos de ${playlist.name}`} className="library-verify" disabled={verifyingPlaylistId === playlist.id} onClick={() => onVerify(playlist)} title="Verificar vídeos" type="button"><ScanSearch aria-hidden="true" size={16} /></button>
+                      <button aria-label={playlist.isFavorite ? `Remover ${playlist.name} dos favoritos` : `Favoritar ${playlist.name}`} aria-pressed={playlist.isFavorite} className={playlist.isFavorite ? "library-favorite is-active" : "library-favorite"} onClick={() => onToggleFavorite(playlist)} title={playlist.isFavorite ? "Remover dos favoritos" : "Favoritar"} type="button"><Heart aria-hidden="true" fill={playlist.isFavorite ? "currentColor" : "none"} size={16} /></button>
+                      <button aria-label={`Duplicar ${playlist.name}`} className="library-duplicate" onClick={() => onDuplicate(playlist)} title="Duplicar playlist" type="button"><Copy aria-hidden="true" size={16} /></button>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </>
@@ -83,26 +93,18 @@ function playlistVerification(playlist: Playlist, results: PlaylistVerificationI
   return ready === current.length ? { status: "ready" as const, count: ready } : { status: "unconfirmed" as const, count: current.length - ready };
 }
 
+// Estado "idle" não renderiza nada: só resultados de verificação merecem espaço na linha.
 function VerificationSummary({ verification }: { verification: ReturnType<typeof playlistVerification> }) {
-  if (verification.status === "idle") return <small className="library-verification">Ainda não verificada</small>;
-  if (verification.status === "checking") return <small className="library-verification is-checking"><LoaderCircle aria-hidden="true" size={12} />Verificando vídeos</small>;
-  if (verification.status === "unavailable") return <small className="library-verification is-unavailable"><CircleAlert aria-hidden="true" size={12} />{verification.count} {pluralize(verification.count, "vídeo para revisar", "vídeos para revisar")}</small>;
-  if (verification.status === "ready") return <small className="library-verification is-ready"><ShieldCheck aria-hidden="true" size={12} />{verification.count} {pluralize(verification.count, "vídeo pronto", "vídeos prontos")}</small>;
-  return <small className="library-verification">{verification.count} {pluralize(verification.count, "resultado não confirmado", "resultados não confirmados")}</small>;
-}
-
-function playlistSummary(playlist: Playlist) {
-  const repetitions = playlist.items.reduce((total, item) => total + item.repetitions, 0);
-  return `${playlist.items.length} ${pluralize(playlist.items.length, "vídeo", "vídeos")} · ${repetitions} ${pluralize(repetitions, "repetição", "repetições")}`;
+  if (verification.status === "idle") return null;
+  if (verification.status === "checking") return <span className="library-verification is-checking"><LoaderCircle aria-hidden="true" size={14} />Verificando</span>;
+  if (verification.status === "unavailable") return <span className="library-verification is-unavailable"><CircleAlert aria-hidden="true" size={14} />{verification.count} para revisar</span>;
+  if (verification.status === "ready") return <span className="library-verification is-ready"><ShieldCheck aria-hidden="true" size={14} />{pluralize(verification.count, "Pronto", "Prontos")}</span>;
+  return <span className="library-verification">{verification.count} {pluralize(verification.count, "não confirmado", "não confirmados")}</span>;
 }
 
 function playlistDomains(playlist: Playlist) {
   const domains = Array.from(new Set(playlist.items.map((item) => sourceDomain(item.url))));
-  return domains.slice(0, 2).join(" · ") + (domains.length > 2 ? ` +${domains.length - 2}` : "");
-}
-
-function playlistUpdatedAt(updatedAt: Playlist["updatedAt"]) {
-  return `Atualizada em ${new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short" }).format(new Date(updatedAt))}`;
+  return domains.slice(0, 2).join(", ") + (domains.length > 2 ? ` +${domains.length - 2}` : "");
 }
 
 function EmptyLibrary({ onCreate }: { onCreate: () => void }) {
