@@ -1,13 +1,13 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
-import { CheckCircle2, CircleAlert, CircleHelp, Download, ListPlus, LoaderCircle, Pencil, Play, Plus, ScanSearch, Save, Settings2, Trash2 } from "lucide-react";
+import { CheckCircle2, CircleAlert, CircleHelp, Download, LayoutGrid, ListPlus, LoaderCircle, Pencil, Play, Plus, ScanSearch, Save, Settings2, Trash2 } from "lucide-react";
 
 import { AudioUploadButton } from "@/components/audio-upload-button";
 import { PlaybackRateControl } from "@/components/playback-rate-control";
 import { PlaylistInputModeToggle } from "@/components/playlist-input-mode-toggle";
-import { PlaylistCover } from "@/components/playlists/playlist-cover";
+import { SavedPlaylistCard } from "@/components/playlists/saved-playlist-card";
+import { SavedPlaylistsDialog } from "@/components/playlists/saved-playlists-dialog";
 import type { PlaylistInputMode } from "@/components/playlists/types";
 import { canPlaySrc } from "@/components/react-player-client";
 import { SegmentedControl } from "@/components/segmented-control";
@@ -19,6 +19,7 @@ import { IconButton } from "@/components/icon-button";
 
 type ReplayMode = "single" | "playlist";
 const REPETITION_PRESETS = [1, 3, 5, 10];
+const SAVED_PREVIEW_COUNT = 4;
 
 type PlaylistSetupView = "videos" | "settings";
 
@@ -124,6 +125,7 @@ export function ReplayComposer({
   const formHint = mode === "single" ? singleHint : playlistHint;
   const advancedPlaylistRepetitions = drafts.reduce((total, draft) => total + Math.max(0, Number(draft.repetitions) || 0), 0);
   const [youtubePlaylistUrl, setYoutubePlaylistUrl] = useState("");
+  const [isAllPlaylistsOpen, setIsAllPlaylistsOpen] = useState(false);
   const [focusedDraftId, setFocusedDraftId] = useState<string | null>(null);
   const [hoveredDraftId, setHoveredDraftId] = useState<string | null>(null);
   const [playlistSetupView, setPlaylistSetupView] = useState<PlaylistSetupView>("videos");
@@ -196,16 +198,13 @@ export function ReplayComposer({
       {isLoadingSavedPlaylists && <p className="field-help" role="status">Carregando suas playlists…</p>}
       {savedPlaylistsError && <p className="field-error" role="alert">{savedPlaylistsError} <button className="saved-playlists-retry" onClick={onRetrySavedPlaylists} type="button">Tentar novamente</button></p>}
       {savedPlaylists.length > 0 && <section className="saved-playlists" aria-labelledby="saved-playlists-title">
-        <div className="saved-playlists-heading"><h3 id="saved-playlists-title">Minhas playlists</h3>{savedPlaylists.length > 4 && <Link href="/playlists">Ver todas</Link>}</div>
-        <div className="saved-playlists-grid">{savedPlaylists.slice(0, 4).map((playlist) => {
-          const repetitions = playlist.items.reduce((total, item) => total + item.repetitions, 0);
-          return <button className="saved-playlist" type="button" key={playlist.id} onClick={() => onLoadSavedPlaylist(playlist)} title={playlist.name}>
-            <span className="saved-playlist-cover"><PlaylistCover items={playlist.items} /></span>
-            <span className="saved-playlist-text"><span className="saved-playlist-name">{playlist.name}</span><span className="saved-playlist-count">{playlist.items.length} {pluralize(playlist.items.length, "vídeo", "vídeos")}, {repetitions} {pluralize(repetitions, "repetição", "repetições")}</span></span>
-            <span className="saved-playlist-load">Carregar</span>
-          </button>;
-        })}</div>
+        <div className="saved-playlists-heading">
+          <h3 id="saved-playlists-title">Minhas playlists<span>{savedPlaylists.length}</span></h3>
+          {savedPlaylists.length > SAVED_PREVIEW_COUNT && <button className="saved-playlists-all" type="button" onClick={() => setIsAllPlaylistsOpen(true)}><LayoutGrid aria-hidden="true" size={14} />Ver todas</button>}
+        </div>
+        <div className="saved-playlists-grid">{savedPlaylists.slice(0, SAVED_PREVIEW_COUNT).map((playlist) => <SavedPlaylistCard key={playlist.id} onSelect={onLoadSavedPlaylist} playlist={playlist} />)}</div>
       </section>}
+      {isAllPlaylistsOpen && <SavedPlaylistsDialog onClose={() => setIsAllPlaylistsOpen(false)} onSelect={onLoadSavedPlaylist} playlists={savedPlaylists} />}
       {playlistInputMode === "simple" ? <div className="simple-playlist-input">
         <label htmlFor="simple-playlist">Vídeos e repetições</label>
         <textarea id="simple-playlist" value={simplePlaylist} onChange={(event) => onSimplePlaylistChange(event.target.value)} placeholder={"https://youtube.com/watch?v=exemplo;3\nhttps://vimeo.com/exemplo;1"} spellCheck="false" />
