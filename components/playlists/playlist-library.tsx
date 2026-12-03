@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { CircleAlert, Clock, Copy, Globe, Heart, ListFilter, ListMusic, ListVideo, LoaderCircle, Pencil, Play, Plus, Repeat, ScanSearch, Search, ShieldCheck, Link2 } from "lucide-react";
+import { useState } from "react";
+import { CircleAlert, Clock, Copy, Globe, Heart, LayoutGrid, List, ListFilter, ListMusic, ListVideo, LoaderCircle, Pencil, Play, Plus, Repeat, ScanSearch, Search, ShieldCheck, Link2 } from "lucide-react";
 
 import { PlaylistCover } from "@/components/playlists/playlist-cover";
+import { SegmentedControl } from "@/components/segmented-control";
 import type { Playlist } from "@/components/playlists/types";
 import { sourceDomain } from "@/lib/playlist-draft";
 import type { PlaylistVerificationItem } from "@/lib/playlist-verification";
@@ -32,13 +34,26 @@ type PlaylistLibraryProps = {
 const dateFormat = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short" });
 
 export function PlaylistLibrary({ availableDomains, domainFilter, filteredPlaylists, onCreate, onDuplicate, onEdit, onSearchChange, onDomainChange, onSortChange, onToggleFavorite, onVerify, playlists, search, selectedId, sort, verificationByPlaylist, verifyingPlaylistId }: PlaylistLibraryProps) {
+  const [layout, setLayout] = useState<"grid" | "list">("grid");
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const shownPlaylists = onlyFavorites ? filteredPlaylists.filter((playlist) => playlist.isFavorite) : filteredPlaylists;
+  const totalVideos = playlists.reduce((total, playlist) => total + playlist.items.length, 0);
+  const totalRepetitions = playlists.reduce((total, playlist) => total + playlist.items.reduce((sum, item) => sum + item.repetitions, 0), 0);
+  const isFiltered = shownPlaylists.length !== playlists.length;
   return (
-    <aside aria-label="Playlists salvas" className="library-list">
+    <aside aria-label="Playlists salvas" className={`library-list${layout === "grid" ? " is-grid" : ""}`}>
       {playlists.length === 0 ? <EmptyLibrary onCreate={onCreate} /> : (
         <>
           <div className="library-toolbar">
-            <p aria-live="polite" className="library-count">{filteredPlaylists.length === playlists.length ? `${playlists.length} ${pluralize(playlists.length, "playlist", "playlists")}` : `${filteredPlaylists.length} de ${playlists.length}`}</p>
+            <p aria-live="polite" className="library-count">{isFiltered ? `${shownPlaylists.length} de ${playlists.length} ${pluralize(playlists.length, "playlist", "playlists")}` : `${playlists.length} ${pluralize(playlists.length, "playlist", "playlists")} · ${totalVideos} ${pluralize(totalVideos, "vídeo", "vídeos")} · ${totalRepetitions} ${pluralize(totalRepetitions, "repetição", "repetições")}`}</p>
+            <div className="library-toolbar-actions">
+              <button aria-pressed={onlyFavorites} className={`library-chip${onlyFavorites ? " is-selected" : ""}`} onClick={() => setOnlyFavorites((value) => !value)} title="Mostrar só as favoritas" type="button"><Heart aria-hidden="true" size={14} />Favoritas</button>
+              <SegmentedControl className="library-layout-toggle" label="Visualização" onChange={setLayout} options={[
+                { ariaLabel: "Grade", label: <LayoutGrid aria-hidden="true" size={16} />, title: "Grade", value: "grid" },
+                { ariaLabel: "Lista", label: <List aria-hidden="true" size={16} />, title: "Lista", value: "list" },
+              ]} value={layout} />
             <button className="new-playlist" onClick={onCreate} type="button"><Plus aria-hidden="true" size={16} />Nova playlist</button>
+            </div>
           </div>
           <LibraryFilters
             availableDomains={availableDomains}
@@ -49,9 +64,9 @@ export function PlaylistLibrary({ availableDomains, domainFilter, filteredPlayli
             search={search}
             sort={sort}
           />
-          {filteredPlaylists.length === 0 ? <p className="library-no-results">Nenhuma playlist encontrada.</p> : (
+          {shownPlaylists.length === 0 ? <p className="library-no-results">{onlyFavorites ? "Nenhuma favorita por aqui. Marque o coração de uma playlist." : "Nenhuma playlist encontrada."}</p> : (
             <ul>
-              {filteredPlaylists.map((playlist) => {
+              {shownPlaylists.map((playlist) => {
                 const verification = playlistVerification(playlist, verificationByPlaylist[playlist.id]);
                 const repetitions = playlist.items.reduce((total, item) => total + item.repetitions, 0);                return (
                   <li className={playlist.id === selectedId ? "library-playlist is-selected" : "library-playlist"} key={playlist.id}>

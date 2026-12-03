@@ -6,6 +6,7 @@ import { RepetitionOrbit } from "@/components/player/repetition-orbit";
 
 import { displayHost, displaySource, historyDateTimeFormatter, historyDayLabel, type HistorySummary } from "@/lib/history-presentation";
 import { pluralize } from "@/lib/pluralize";
+import { youtubeIdFromSource } from "@/lib/playlist-verification";
 
 type HistoryViewSummary = HistorySummary & { authorName: string | null; title: string };
 
@@ -14,6 +15,13 @@ function SourceIcon({ url }: { url: string }) {
   if (host.includes("youtube.com") || host === "youtu.be") return <Youtube aria-hidden="true" size={16} />;
   if (host.includes("soundcloud.com")) return <AudioLines aria-hidden="true" size={16} />;
   return <Video aria-hidden="true" size={16} />;
+}
+
+function HistoryThumb({ url }: { url: string }) {
+  const id = youtubeIdFromSource(url);
+  return <span className="history-thumb">
+    {id ? <img alt="" decoding="async" loading="lazy" src={`https://i.ytimg.com/vi/${id}/mqdefault.jpg`} /> : <SourceIcon url={url} />}
+  </span>;
 }
 
 export function HistoryDayGroup({ entries, index }: { entries: HistoryViewSummary[]; index: number }) {
@@ -35,7 +43,7 @@ export function HistoryDayGroup({ entries, index }: { entries: HistoryViewSummar
           return (
             <li key={entry.url} style={{ "--history-entry-index": entryIndex } as CSSProperties}>
               <article className="history-card">
-                <span className="history-domain-icon"><SourceIcon url={entry.url} /></span>
+                <HistoryThumb url={entry.url} />
                 <div className="history-card-copy">
                   <a href={entry.url} rel="noreferrer" target="_blank" title={entry.url}>
                     <strong>{entry.title}</strong><ExternalLink aria-hidden="true" size={14} />
@@ -45,8 +53,8 @@ export function HistoryDayGroup({ entries, index }: { entries: HistoryViewSummar
                 </div>
                 <div className="history-card-actions">
                   <span className="timeline-count"><RepetitionOrbit done={entry.completedRepetitions} isCurrent={false} number={entry.completedRepetitions} total={entry.completedRepetitions} /><span className="sr-only">{entry.completedRepetitions} repetições </span>em {entry.sessions} {pluralize(entry.sessions, "sessão", "sessões")}</span>
-                  <Link className="history-replay" href={`/?source=${encodeURIComponent(entry.url)}&repetitions=${entry.completedRepetitions}`}>
-                    <RotateCcw aria-hidden="true" size={16} />Repetir com mesma contagem
+                  <Link aria-label={`Repetir ${entry.title} com a mesma contagem: ${entry.completedRepetitions} repetições`} className="history-replay" title="Repetir com a mesma contagem" href={`/?source=${encodeURIComponent(entry.url)}&repetitions=${entry.completedRepetitions}`}>
+                    <RotateCcw aria-hidden="true" size={16} />Repetir {entry.completedRepetitions}×
                   </Link>
                 </div>
               </article>

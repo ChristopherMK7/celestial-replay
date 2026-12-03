@@ -7,7 +7,8 @@ import { playbackHistory } from "@/lib/db/schema";
 import { displayHost, displaySource, groupHistoryByDay, isVisibleHistoryEntry, summarizeHistory } from "@/lib/history-presentation";
 
 const HISTORY_METADATA_LIMIT = 40;
-const HISTORY_METADATA_BATCH_SIZE = 4;
+const HISTORY_METADATA_BATCH_SIZE = 10;
+const HISTORY_METADATA_TIMEOUT_MS = 2500;
 
 export type HistoryEntry = (typeof playbackHistory.$inferSelect) & {
   authorName: string | null;
@@ -41,7 +42,7 @@ async function enrichHistory(entries: (typeof playbackHistory.$inferSelect)[]) {
     const batch = urls.slice(index, index + HISTORY_METADATA_BATCH_SIZE);
     await Promise.all(batch.map(async (url) => {
       try {
-        const response = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`, { next: { revalidate: 3600 } });
+        const response = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`, { next: { revalidate: 3600 }, signal: AbortSignal.timeout(HISTORY_METADATA_TIMEOUT_MS) });
         if (!response.ok) return;
         const result = await response.json() as { author_name?: string; title?: string };
         if (result.title) metadata.set(url, { authorName: result.author_name ?? null, title: result.title });

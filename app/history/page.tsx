@@ -28,6 +28,7 @@ export default async function HistoryPage({ searchParams }: HistoryPageProps) {
       <section className="studio-shell account-shell" aria-labelledby="history-title">
         <section className="history-surface">
           <HistoryHeading totalSessions={data.history.length} />
+          {data.history.length > 0 && <HistoryStats entries={data.history} days={data.days.length} />}
           {data.history.length === 0 ? <HistoryEmptyState filters={filters} /> : (
             <>
               <HistoryFilters filters={filters} origins={data.origins} resultCount={data.history.length} />
@@ -40,6 +41,18 @@ export default async function HistoryPage({ searchParams }: HistoryPageProps) {
       </section>
     </>
   );
+}
+
+function HistoryStats({ days, entries }: { days: number; entries: Array<{ completedRepetitions: number; url: string }> }) {
+  const repetitions = entries.reduce((total, entry) => total + entry.completedRepetitions, 0);
+  const distinct = new Set(entries.map((entry) => entry.url)).size;
+  const stats = [
+    { label: "Sessões", value: entries.length },
+    { label: "Repetições", value: repetitions },
+    { label: "Vídeos diferentes", value: distinct },
+    { label: "Dias com atividade", value: days },
+  ];
+  return <dl className="history-stats">{stats.map((stat) => <div key={stat.label}><dt>{stat.label}</dt><dd>{stat.value.toLocaleString("pt-BR")}</dd></div>)}</dl>;
 }
 
 function HistoryVisitorPage() {
