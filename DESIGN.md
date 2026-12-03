@@ -46,3 +46,18 @@ ocupa toda a largura e nenhuma ação fica fora da ordem natural do teclado.
 Ícones vêm de Lucide; a experiência de mídia usa ReactPlayer v3. O visual é
 CSS próprio para preservar a linguagem celestial/liquid-glass sem depender de
 componentes legados do NextUI.
+
+## Atlas Estelar e painel de bordo
+
+- Cor de estado: `--nova-rgb` (azul vivo) marca somente o que está ativo agora: item
+  tocando, repetição atual, progresso, seleção e interruptores ligados. O azul-claro
+  de apoio continua para o restante.
+- Anel de repetições (`RepetitionOrbit`): um arco por repetição, número do item no
+  centro. Aparece na fila, no selo do player e no histórico.
+- Constelação: linhas finas ligam itens da fila e do histórico; sólidas no ativo,
+  tracejadas no que vem depois.
+- Painel de bordo: barra de controles e preferências formam um console de vidro sob
+  o vídeo; estado e tempo restante ficam numa leitura de bordo em numerais tabulares.
+- Configurações usam `SettingSwitch` (checkbox com `role="switch"`): ícone, título,
+  descrição e interruptor.
+- Tipografia: Geist, com numerais tabulares para códigos e tempos.

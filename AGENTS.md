@@ -110,6 +110,8 @@ vídeo.
 - Não dependa apenas de hover; botões devem funcionar por toque e teclado.
 - O layout deve funcionar em telas pequenas sem rolagem horizontal e usar
   `min-height: 100dvh`, não altura fixa com `100vh`.
+- `--nova-rgb` (azul vivo) é reservado ao estado ativo/tocando agora; não o use como
+  cor decorativa nem em CTAs.
 - Prefira classes e tokens existentes no CSS antes de introduzir novas cores ou
   sombras isoladas.
 

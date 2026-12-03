@@ -3,9 +3,10 @@
 import dynamic from "next/dynamic";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject, type SyntheticEvent } from "react";
 import { createPortal } from "react-dom";
-import { Clapperboard, Keyboard, Maximize, MoreHorizontal, Pause, PictureInPicture2, Play, SkipBack, SkipForward, StepBack, StepForward, Volume2, VolumeX, X } from "lucide-react";
+import { ChevronDown, Clapperboard, Keyboard, Maximize, MoreHorizontal, Pause, PictureInPicture2, Play, SkipBack, SkipForward, Settings2, StepBack, StepForward, Volume2, VolumeX, X } from "lucide-react";
 
 import { PlaybackRateControl } from "@/components/playback-rate-control";
+import { SettingSwitch } from "@/components/setting-switch";
 import { PlaylistProgress } from "@/components/player/playlist-progress";
 import { PlayerEmptyState } from "@/components/player/player-empty-state";
 import { PreviewSteps } from "@/components/player/preview-steps";
@@ -403,7 +404,7 @@ export function ReplayPlayerSurface({
       </div>
     </dialog>
     {playbackNotice && <p className="field-help playback-notice" role="status">{playbackNotice}</p>}
-    <details className="playback-settings"><summary><span>Preferências do player</span></summary><label><input type="checkbox" checked={rememberMediaPreferences} onChange={(event) => onSetRememberMediaPreferences(event.target.checked)} />Lembrar volume e velocidade</label></details>
+    <details className="playback-settings"><summary><Settings2 aria-hidden="true" size={14} /><span>Preferências do player</span><ChevronDown aria-hidden="true" className="playback-settings-chevron" size={14} /></summary><SettingSwitch checked={rememberMediaPreferences} description="Mantém o mesmo volume e a mesma velocidade nas próximas sessões." icon={Volume2} onChange={onSetRememberMediaPreferences} title="Lembrar volume e velocidade" /></details>
     {activeVideo && <details className="keyboard-help"><summary title="Ver atalhos de teclado"><Keyboard aria-hidden="true" size={14} />Atalhos</summary><ShortcutList /></details>}
   </div>;
 }

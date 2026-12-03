@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { CheckCircle2, CircleAlert, CircleHelp, Download, LayoutGrid, ListPlus, LoaderCircle, Pencil, Play, Plus, ScanSearch, Save, Settings2, Trash2 } from "lucide-react";
+import { CheckCircle2, CircleAlert, CircleHelp, Download, LayoutGrid, ListPlus, LoaderCircle, Pencil, Play, Plus, ScanSearch, Save, Settings2, SkipForward, Trash2 } from "lucide-react";
 
 import { AudioUploadButton } from "@/components/audio-upload-button";
 import { PlaybackRateControl } from "@/components/playback-rate-control";
@@ -11,6 +11,7 @@ import { SavedPlaylistsDialog } from "@/components/playlists/saved-playlists-dia
 import type { PlaylistInputMode } from "@/components/playlists/types";
 import { canPlaySrc } from "@/components/react-player-client";
 import { SegmentedControl } from "@/components/segmented-control";
+import { SettingSwitch } from "@/components/setting-switch";
 import { type PlaylistDraft, type SavedPlaylist, parseSingleReplay } from "@/lib/replay-playlist";
 import { uploadDisplayNameFromUrl } from "@/lib/upload-display";
 import { type PlaylistVerificationItem } from "@/lib/playlist-verification";
@@ -126,6 +127,7 @@ export function ReplayComposer({
   const advancedPlaylistRepetitions = drafts.reduce((total, draft) => total + Math.max(0, Number(draft.repetitions) || 0), 0);
   const [youtubePlaylistUrl, setYoutubePlaylistUrl] = useState("");
   const [isAllPlaylistsOpen, setIsAllPlaylistsOpen] = useState(false);
+  const enabledSettings = Number(autoSkipErrors) + Number(verifyBeforeStarting);
   const [focusedDraftId, setFocusedDraftId] = useState<string | null>(null);
   const [hoveredDraftId, setHoveredDraftId] = useState<string | null>(null);
   const [playlistSetupView, setPlaylistSetupView] = useState<PlaylistSetupView>("videos");
@@ -177,17 +179,11 @@ export function ReplayComposer({
       ]} value={playlistSetupView} />
       {playlistSetupView === "settings" ? <section className="playlist-settings-panel" aria-label="Configurações da playlist">
         <div className="playlist-settings-heading">
-          <div><h3>Configurações da playlist</h3><p>Defina como a fila reage quando um vídeo não pode ser reproduzido.</p></div>
-          <span className={`playlist-settings-status ${autoSkipErrors ? "is-enabled" : ""}`}>{autoSkipErrors ? "Ativo" : "Desativado"}</span>
+          <div><h3>Configurações da playlist</h3><p>Defina como a fila se comporta durante a reprodução.</p></div>
+          <span className={`playlist-settings-status ${enabledSettings > 0 ? "is-enabled" : ""}`}>{enabledSettings} de 2 ativas</span>
         </div>
-        <label className="playlist-setting-toggle">
-          <input type="checkbox" checked={autoSkipErrors} onChange={(event) => onAutoSkipErrorsChange(event.target.checked)} />
-          <span><strong>Pular vídeos com erro</strong><small>Marca o item como pulado e carrega o próximo vídeo disponível.</small></span>
-        </label>
-        <label className="playlist-setting-toggle">
-          <input type="checkbox" checked={verifyBeforeStarting} onChange={(event) => onVerifyBeforeStartingChange(event.target.checked)} />
-          <span><strong>Testar vídeos antes de iniciar</strong><small>Confere disponibilidade e embed do YouTube antes de preparar a fila.</small></span>
-        </label>
+        <SettingSwitch checked={autoSkipErrors} description="Marca o item como pulado e carrega o próximo vídeo disponível." icon={SkipForward} onChange={onAutoSkipErrorsChange} title="Pular vídeos com erro" />
+        <SettingSwitch checked={verifyBeforeStarting} description="Confere disponibilidade e embed do YouTube antes de preparar a fila." icon={ScanSearch} onChange={onVerifyBeforeStartingChange} title="Testar vídeos antes de iniciar" />
       </section> : <>
       <div className="youtube-playlist-import">
         <label htmlFor="youtube-playlist-url">Importar playlist do YouTube</label>
