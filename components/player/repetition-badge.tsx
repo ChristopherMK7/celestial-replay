@@ -1,15 +1,10 @@
-import { Repeat2 } from "lucide-react";
-
+import { RepetitionOrbit } from "@/components/player/repetition-orbit";
 import { pluralize } from "@/lib/pluralize";
 
-const MAX_DOTS = 12;
-
 export function RepetitionBadge({ remaining, total }: { remaining: number; total: number }) {
-  const done = total - remaining;
+  const done = Math.max(0, total - remaining);
   return <span className="player-repeat-badge">
-    {total <= MAX_DOTS
-      ? <span className="repeat-dots" aria-hidden="true">{Array.from({ length: total }, (_, step) => <i key={step} className={step < done ? "is-done" : step === done ? "is-current" : undefined} />)}</span>
-      : <Repeat2 aria-hidden="true" size={14} />}
+    <RepetitionOrbit done={done} isCurrent number={Math.min(done + 1, total)} total={total} />
     {remaining} {pluralize(remaining, "repetição restante", "repetições restantes")}
   </span>;
 }

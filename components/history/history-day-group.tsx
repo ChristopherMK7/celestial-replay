@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { AudioLines, CalendarClock, ChevronDown, ExternalLink, Repeat2, RotateCcw, Video, Youtube } from "lucide-react";
+import { AudioLines, CalendarClock, ChevronDown, ExternalLink, RotateCcw, Video, Youtube } from "lucide-react";
+
+import { RepetitionOrbit } from "@/components/player/repetition-orbit";
 
 import { displayHost, displaySource, historyDateTimeFormatter, historyDayLabel, type HistorySummary } from "@/lib/history-presentation";
 import { pluralize } from "@/lib/pluralize";
@@ -42,7 +44,7 @@ export function HistoryDayGroup({ entries, index }: { entries: HistoryViewSummar
                   <a className="history-source-link" href={entry.url} rel="noreferrer" target="_blank" title={entry.url}>{source}</a>
                 </div>
                 <div className="history-card-actions">
-                  <span className="timeline-count"><Repeat2 aria-hidden="true" size={14} />{entry.completedRepetitions}× em {entry.sessions} {pluralize(entry.sessions, "sessão", "sessões")}</span>
+                  <span className="timeline-count"><RepetitionOrbit done={entry.completedRepetitions} isCurrent={false} number={entry.completedRepetitions} total={entry.completedRepetitions} /><span className="sr-only">{entry.completedRepetitions} repetições </span>em {entry.sessions} {pluralize(entry.sessions, "sessão", "sessões")}</span>
                   <Link className="history-replay" href={`/?source=${encodeURIComponent(entry.url)}&repetitions=${entry.completedRepetitions}`}>
                     <RotateCcw aria-hidden="true" size={16} />Repetir com mesma contagem
                   </Link>

@@ -16,7 +16,7 @@
   --glass-subtle: rgba(8, 16, 40, 0.24);
   --glass-interactive: rgba(190, 207, 248, 0.1);
   --active-rgb: 190 212 255;
-  --nova-rgb: 255 208 140;
+  --nova-rgb: 96 165 255;
   --font-display: var(--font-display-face), "Avenir Next", Avenir, "Segoe UI", sans-serif;
   --shadow: 0 18px 48px rgba(0, 0, 0, 0.38);
   --ink-rgb: 245 247 255;
@@ -866,10 +866,6 @@ li button { display: grid; width: 38px; height: 38px; place-items: center; borde
 .preview-steps { display: flex; align-items: center; justify-content: center; gap: .5rem; margin-top: .75rem; color: var(--muted); font-family: var(--font-display); font-size: .8125rem; font-variant-numeric: tabular-nums; }
 .preview-steps i { width: 8px; height: 8px; border-radius: 50%; background: rgb(var(--active-rgb) / .55); }
 .preview-steps span { margin-left: .25rem; color: var(--ink); }
-.repeat-dots { display: inline-flex; gap: 4px; margin-right: .25rem; }
-.repeat-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgb(var(--active-rgb) / .25); }
-.repeat-dots i.is-done { background: rgb(var(--ink-rgb) / .7); }
-.repeat-dots i.is-current { background: rgb(var(--active-rgb)); }
 
 @media (hover: hover) { .history-replay { opacity: .72; } .history-card:hover .history-replay, .history-card:focus-within .history-replay, .history-replay:focus-visible { opacity: 1; } }
 .history-day h2 { flex: 1 1 auto; text-transform: none; }
@@ -928,15 +924,15 @@ li button { display: grid; width: 38px; height: 38px; place-items: center; borde
   .library-actions button { width: 40px; height: 40px; }
 }
 
-/* Atlas Estelar — catálogo estelar sobre o vidro: âmbar (--nova-rgb) só marca o que está tocando agora. */
+/* Atlas Estelar — catálogo estelar sobre o vidro: azul vivo (--nova-rgb) só marca o que está tocando agora. */
 .orbit { position: relative; display: grid; width: 30px; height: 30px; flex: 0 0 auto; place-items: center; }
 .orbit svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke-width: 2.25; stroke-linecap: round; }
 .orbit svg > * { stroke: rgb(var(--slate-rgb) / .26); transition: stroke 320ms cubic-bezier(.22, 1, .36, 1); }
 .orbit svg > .is-done { stroke: rgb(var(--sky-rgb) / .8); }
 .orbit.is-current svg > .is-done { stroke: rgb(var(--nova-rgb) / .55); }
 .orbit.is-current svg > .is-playing { stroke: rgb(var(--nova-rgb)); }
-.queue-item .orbit b { display: block; width: auto; height: auto; border-radius: 0; color: var(--muted); background: none; font-size: .6875rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
-.queue-item.is-current .orbit b { color: rgb(var(--nova-rgb)); }
+.orbit b { display: block; width: auto; height: auto; border-radius: 0; color: var(--muted); background: none; font-size: .6875rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
+.orbit.is-current b { color: rgb(var(--nova-rgb)); }
 .queue-item { position: relative; grid-template-columns: 112px minmax(0, 1fr) 64px 30px; }
 .queue-item.is-current { border-color: rgb(var(--nova-rgb) / .3); background: rgb(var(--nova-rgb) / .055); }
 /* Constelação: uma linha liga cada corpo ao próximo; sólida a partir do que está tocando, tracejada no que ainda vem. */
@@ -945,7 +941,6 @@ li button { display: grid; width: 38px; height: 38px; place-items: center; borde
 .queue-active-list .queue-item:not(:last-child)::after { top: calc(50% + 17px); bottom: -.25rem; }
 .queue-active-list .queue-item.is-current:not(:last-child)::after { border-left-style: solid; border-left-color: rgb(var(--nova-rgb) / .6); }
 .queue-active-list .queue-item.is-current:not(:first-child)::before { border-left-style: solid; border-left-color: rgb(var(--nova-rgb) / .6); }
-.repeat-dots i.is-current { background: rgb(var(--nova-rgb)); }
 .playlist-progress-segment.is-current { background: rgb(var(--nova-rgb) / .2); }
 .playlist-progress-segment.is-current::after { background: rgb(var(--nova-rgb)); }
 .persistent-mini-player[data-playing="true"] .persistent-mini-status::before { background: rgb(var(--nova-rgb)); box-shadow: 0 0 0 3px rgb(var(--nova-rgb) / .18); }
@@ -992,3 +987,28 @@ li button { display: grid; width: 38px; height: 38px; place-items: center; borde
 .saved-playlists-manage:hover { text-decoration: underline; text-underline-offset: .16rem; }
 @media (prefers-reduced-motion: reduce) { .saved-playlist-cover img, .saved-playlist-play { transition: none; } .saved-playlist:hover .saved-playlist-cover img { transform: none; } }
 .saved-playlists-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr)); }
+
+/* Atlas Estelar, parte 2: estado vazio, selo de repetições, histórico e biblioteca. */
+.player-empty-chart { width: 140px; height: 46px; margin-bottom: .25rem; overflow: visible; }
+.player-empty-chart .chart-line { fill: none; stroke: rgb(var(--slate-rgb) / .38); stroke-width: 1; stroke-dasharray: 3 4; }
+.player-empty-chart .chart-dot { fill: rgb(var(--sky-rgb) / .55); }
+.player-empty-chart .chart-start { fill: rgb(var(--nova-rgb) / .12); stroke: rgb(var(--nova-rgb)); stroke-width: 1.5; }
+.player-empty-chart .chart-play { fill: rgb(var(--nova-rgb)); }
+.player-repeat-badge { padding-block: .125rem; padding-left: .25rem; }
+.player-repeat-badge .orbit { width: 24px; height: 24px; }
+.player-repeat-badge .orbit b { font-size: .625rem; }
+.history-feed::before { width: 0; left: 4px; background: none; border-left: 1px dashed rgb(var(--slate-rgb) / .34); }
+.history-card::before { width: 9px; height: 9px; border: 1.5px solid rgb(var(--sky-rgb) / .6); background: rgb(var(--indigo-rgb)); }
+.history-card:hover::before, .history-card:focus-within::before { border-color: rgb(var(--nova-rgb)); background: rgb(var(--nova-rgb) / .4); }
+.timeline-count { gap: .5rem; }
+.timeline-count .orbit { width: 26px; height: 26px; }
+.library-list ul { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.library-playlist { padding: .5rem; border: 1px solid var(--line); border-radius: var(--r-card); background: rgb(var(--sky-rgb) / .05); }
+.library-playlist:hover { border-color: rgb(var(--sky-rgb) / .3); background: rgb(var(--sky-rgb) / .09); }
+.library-playlist.is-selected { border-color: rgb(var(--nova-rgb) / .55); background: rgb(var(--nova-rgb) / .08); }
+.library-play { border-radius: calc(var(--r-card) - 4px); }
+.library-play:hover { border-color: rgb(var(--nova-rgb) / .6); }
+.library-play:hover .library-play-icon { background: rgb(var(--nova-rgb) / .6); }
+.library-list ul { border-top: 0; }
+.player-empty-chart { width: 176px; height: 58px; }
+.player-empty-chart .chart-line { stroke: rgb(var(--slate-rgb) / .5); }
