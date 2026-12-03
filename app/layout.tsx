@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Instrument_Sans } from "next/font/google";
+import { Geist } from "next/font/google";
 import Image from "next/image";
 
 import { AuthDialogProvider } from "@/components/auth-dialog";
@@ -17,7 +17,7 @@ const socialImage = {
   alt: "Celestial Replay - player de repetição de vídeos",
 };
 
-const displayFace = Instrument_Sans({ subsets: ["latin"], variable: "--font-display-face", display: "swap" });
+const displayFace = Geist({ subsets: ["latin"], variable: "--font-display-face", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: siteUrl,

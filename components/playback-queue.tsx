@@ -8,6 +8,7 @@ import { isSupportedReplaySource } from "@/lib/replay-source";
 import { uploadDisplayNameFromUrl } from "@/lib/upload-display";
 import { pluralize } from "@/lib/pluralize";
 import { IconButton } from "@/components/icon-button";
+import { RepetitionOrbit } from "@/components/player/repetition-orbit";
 
 type PlaybackQueueProps = {
   activeIndex: number | null;
@@ -107,11 +108,15 @@ export function PlaybackQueue({
       try { return new URL(item.src).hostname.replace(/^www\./, ""); } catch { return item.src; }
     })();
     const uploadTitle = uploadDisplayNameFromUrl(item.src);
+    // Arcs filled in the orbit: finished items are full, the current one follows `remaining`, upcoming ones are empty.
+    const itemDone = item.skippedRepetitions ? item.repetitions - item.skippedRepetitions
+      : isSessionComplete || (activeIndex !== null && index < activeIndex) ? item.repetitions
+      : isCurrent ? Math.max(0, item.repetitions - remaining) : 0;
 
     return (
       <li ref={isCurrent ? currentItemRef : undefined} className={`queue-item${isCurrent ? " is-current" : ""}${recentIndex === index ? " is-recent" : ""}`} key={item.id}>
         <span className="queue-state">
-          <b>{index + 1}</b>
+          <RepetitionOrbit done={itemDone} isCurrent={isCurrent} number={index + 1} total={item.repetitions} />
           <small title={state}>{state}</small>
         </span>
         {isFuture ? <>

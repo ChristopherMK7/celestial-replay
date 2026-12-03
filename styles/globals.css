@@ -16,6 +16,7 @@
   --glass-subtle: rgba(8, 16, 40, 0.24);
   --glass-interactive: rgba(190, 207, 248, 0.1);
   --active-rgb: 190 212 255;
+  --nova-rgb: 255 208 140;
   --font-display: var(--font-display-face), "Avenir Next", Avenir, "Segoe UI", sans-serif;
   --shadow: 0 18px 48px rgba(0, 0, 0, 0.38);
   --ink-rgb: 245 247 255;
@@ -940,3 +941,40 @@ li button { display: grid; width: 38px; height: 38px; place-items: center; borde
   .library-actions { grid-column: 2; margin-left: .25rem; }
   .library-actions button { width: 40px; height: 40px; }
 }
+
+/* Atlas Estelar — catálogo estelar sobre o vidro: âmbar (--nova-rgb) só marca o que está tocando agora. */
+.orbit { position: relative; display: grid; width: 30px; height: 30px; flex: 0 0 auto; place-items: center; }
+.orbit svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke-width: 2.25; stroke-linecap: round; }
+.orbit svg > * { stroke: rgb(var(--slate-rgb) / .26); transition: stroke 320ms cubic-bezier(.22, 1, .36, 1); }
+.orbit svg > .is-done { stroke: rgb(var(--sky-rgb) / .8); }
+.orbit.is-current svg > .is-done { stroke: rgb(var(--nova-rgb) / .55); }
+.orbit.is-current svg > .is-playing { stroke: rgb(var(--nova-rgb)); }
+.queue-item .orbit b { display: block; width: auto; height: auto; border-radius: 0; color: var(--muted); background: none; font-size: .6875rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
+.queue-item.is-current .orbit b { color: rgb(var(--nova-rgb)); }
+.queue-item { position: relative; grid-template-columns: 112px minmax(0, 1fr) 64px 30px; }
+.queue-item.is-current { border-color: rgb(var(--nova-rgb) / .3); background: rgb(var(--nova-rgb) / .055); }
+/* Constelação: uma linha liga cada corpo ao próximo; sólida a partir do que está tocando, tracejada no que ainda vem. */
+.queue-active-list .queue-item::before, .queue-active-list .queue-item::after { position: absolute; left: calc(.5rem + 15px); width: 0; border-left: 1px dashed rgb(var(--slate-rgb) / .38); content: ""; pointer-events: none; }
+.queue-active-list .queue-item:not(:first-child)::before { top: -.25rem; bottom: calc(50% + 17px); }
+.queue-active-list .queue-item:not(:last-child)::after { top: calc(50% + 17px); bottom: -.25rem; }
+.queue-active-list .queue-item.is-current:not(:last-child)::after { border-left-style: solid; border-left-color: rgb(var(--nova-rgb) / .6); }
+.queue-active-list .queue-item.is-current:not(:first-child)::before { border-left-style: solid; border-left-color: rgb(var(--nova-rgb) / .6); }
+.repeat-dots i.is-current { background: rgb(var(--nova-rgb)); }
+.playlist-progress-segment.is-current { background: rgb(var(--nova-rgb) / .2); }
+.playlist-progress-segment.is-current::after { background: rgb(var(--nova-rgb)); }
+.persistent-mini-player[data-playing="true"] .persistent-mini-status::before { background: rgb(var(--nova-rgb)); box-shadow: 0 0 0 3px rgb(var(--nova-rgb) / .18); }
+/* Marcas de registro de carta estelar nos cantos do player. */
+.player-stage-motion::before { --mark: rgb(var(--sky-rgb) / .62); position: absolute; z-index: 2; inset: -6px; content: ""; opacity: .6; pointer-events: none;
+  background:
+    linear-gradient(var(--mark), var(--mark)) top left / 14px 1px no-repeat, linear-gradient(var(--mark), var(--mark)) top left / 1px 14px no-repeat,
+    linear-gradient(var(--mark), var(--mark)) top right / 14px 1px no-repeat, linear-gradient(var(--mark), var(--mark)) top right / 1px 14px no-repeat,
+    linear-gradient(var(--mark), var(--mark)) bottom left / 14px 1px no-repeat, linear-gradient(var(--mark), var(--mark)) bottom left / 1px 14px no-repeat,
+    linear-gradient(var(--mark), var(--mark)) bottom right / 14px 1px no-repeat, linear-gradient(var(--mark), var(--mark)) bottom right / 1px 14px no-repeat; }
+@media (max-width: 760px) {
+  .queue-item { grid-template-columns: 34px minmax(0, 1fr) 54px 30px; }
+  .queue-state { gap: 0; }
+  .queue-state small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) { .orbit svg > * { transition: none; } }
+.queue-item .queue-state { gap: .375rem; }
+.queue-item .queue-state small { font-size: .6875rem; }
