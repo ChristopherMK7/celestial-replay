@@ -965,8 +965,8 @@ li button { display: grid; width: 38px; height: 38px; place-items: center; borde
 .saved-playlist-cover { position: relative; display: grid; aspect-ratio: 16 / 9; overflow: hidden; place-items: center; border-radius: calc(var(--r-card) - 4px); color: var(--muted); background: rgb(var(--indigo-rgb)); }
 .saved-playlist-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 320ms cubic-bezier(.22, 1, .36, 1); }
 .saved-playlist:hover .saved-playlist-cover img { transform: scale(1.05); }
-.saved-playlist-play { position: absolute; right: .375rem; bottom: .375rem; display: grid; width: 26px; height: 26px; place-items: center; border: 1px solid rgb(var(--sky-rgb) / .4); border-radius: 999px; color: var(--ink); background: rgb(var(--void-rgb) / .62); backdrop-filter: var(--glass-blur-soft); transition: transform 200ms cubic-bezier(.22, 1, .36, 1), background 160ms ease; }
-.saved-playlist:hover .saved-playlist-play, .saved-playlist:focus-visible .saved-playlist-play { background: rgb(var(--sky-rgb) / .34); transform: scale(1.1); }
+.saved-playlist-load { position: absolute; right: .375rem; bottom: .375rem; display: grid; min-height: 26px; place-items: center; padding: 0 .5rem; border: 1px solid rgb(var(--sky-rgb) / .4); border-radius: var(--r-control); color: var(--ink); background: rgb(var(--void-rgb) / .72); backdrop-filter: var(--glass-blur-soft); font-size: .6875rem; font-weight: 600; transition: background 160ms ease; }
+.saved-playlist:hover .saved-playlist-load, .saved-playlist:focus-visible .saved-playlist-load { background: rgb(var(--sky-rgb) / .34); }
 .saved-playlist-name { display: -webkit-box; min-height: 2.6em; padding-inline: .25rem; overflow: hidden; font-size: .8125rem; font-weight: 600; line-height: 1.3; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 .saved-playlist-count { padding-inline: .25rem; color: var(--muted); font-size: .6875rem; font-variant-numeric: tabular-nums; }
 .saved-playlists-dialog { display: grid; width: min(100%, 760px); max-height: min(calc(100dvh - 2rem), 640px); grid-template-rows: auto auto minmax(0, 1fr) auto; gap: .75rem; overflow: hidden; padding: 1rem; border: 1px solid rgb(var(--sky-rgb) / .2); border-radius: var(--r-card); background: rgb(var(--indigo-rgb) / .96); box-shadow: var(--shadow), inset 0 1px rgb(var(--ink-rgb) / .08); }
@@ -977,7 +977,7 @@ li button { display: grid; width: 38px; height: 38px; place-items: center; borde
 .saved-playlists-search input { min-height: 40px; padding-left: 2.25rem; font-size: .875rem; }
 .saved-playlists-manage { justify-self: start; color: rgb(var(--sky-rgb)); font-size: .8125rem; font-weight: 600; text-decoration: none; }
 .saved-playlists-manage:hover { text-decoration: underline; text-underline-offset: .16rem; }
-@media (prefers-reduced-motion: reduce) { .saved-playlist-cover img, .saved-playlist-play { transition: none; } .saved-playlist:hover .saved-playlist-cover img { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .saved-playlist-cover img, .saved-playlist-load { transition: none; } .saved-playlist:hover .saved-playlist-cover img { transform: none; } }
 .saved-playlists-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr)); }
 
 /* Atlas Estelar, parte 2: estado vazio, selo de repetições, histórico e biblioteca. */
@@ -1087,3 +1087,15 @@ label.setting-switch { display: grid; grid-template-columns: 38px minmax(0, 1fr)
 .history-card { min-height: calc(54px + 1.5rem); }
 .history-card-copy { align-content: center; }
 @media (max-width: 760px) { .history-card { min-height: calc(40.5px + 1.5rem); } }
+
+/* O estúdio vazio termina junto dos controles; o player mantém sua área reservada. */
+.studio-shell:not(.has-playback-queue):has(.studio-grid.is-empty) { align-self: flex-start; min-height: 0; grid-template-rows: auto auto auto; }
+
+@media (max-width: 760px) {
+  .navbar-link, .navbar-menu-trigger,
+  .mode-switch .mode-button, .playlist-setup-tabs .mode-button, .playlist-input-mode .mode-button,
+  .repetition-presets .mode-button, .library-layout-toggle .mode-button,
+  .control-surface button, .control-surface input:not([type="checkbox"]),
+  .library-chip, .new-playlist, .library-actions button { min-height: 44px; }
+  .navbar-menu-trigger, .library-layout-toggle .mode-button, .library-actions button { min-width: 44px; }
+}
